@@ -1,5 +1,11 @@
 import { GoogleGenAI } from '@google/genai';
 
+const MODEL_CANDIDATES = [
+  'gemini-4-hydrogen',
+  'gemini-3.8-flash',
+  'gemini-3.5-flash-lite'
+];
+
 function sanitizePlainAscii(input = '') {
   if (typeof input !== 'string') return '';
   return input
@@ -13,6 +19,46 @@ function sanitizePlainAscii(input = '') {
     .replace(/[ \t]{2,}/g, ' ')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
+}
+
+function isRetryableError(err) {
+  const status = err?.status || err?.code || 0;
+  const msg = String(err?.message || '').toLowerCase();
+  return (
+    status === 503 ||
+    status === 429 ||
+    status === 500 ||
+    msg.includes('503') ||
+    msg.includes('high demand') ||
+    msg.includes('overloaded') ||
+    msg.includes('resource exhausted') ||
+    msg.includes('unavailable')
+  );
+}
+
+async function generateWithFallback(ai, userPrompt, systemPrompt) {
+  let lastError = null;
+  for (const model of MODEL_CANDIDATES) {
+    try {
+      const response = await ai.models.generateContent({
+        model,
+        contents: userPrompt,
+        config: {
+          systemInstruction: systemPrompt,
+          responseMimeType: 'application/json',
+          temperature: 0.35
+        }
+      });
+      return { response, modelUsed: model };
+    } catch (err) {
+      lastError = err;
+      console.warn(`Model ${model} gagal (${err?.status || 'err'}):`, err?.message);
+      if (!isRetryableError(err)) {
+        throw err;
+      }
+    }
+  }
+  throw lastError;
 }
 
 export default async function handler(req, res) {
@@ -89,15 +135,7 @@ ATURAN WAJIB:
 
   try {
     const ai = new GoogleGenAI({ apiKey });
-    const response = await ai.models.generateContent({
-      model: 'gemini-4-hydrogen',
-      contents: userPrompt,
-      config: {
-        systemInstruction: systemPrompt,
-        responseMimeType: 'application/json',
-        temperature: 0.35
-      }
-    });
+    const { response, modelUsed } = await generateWithFallback(ai, userPrompt, systemPrompt);
 
     const rawText = (response.text || '').trim();
     const cleanedJson = rawText
@@ -122,6 +160,7 @@ ATURAN WAJIB:
       : [];
 
     return res.status(200).json({
+      model_used: modelUsed,
       judul_shopee: sanitizePlainAscii(parsed.judul_shopee || ''),
       deskripsi_shopee: sanitizePlainAscii(parsed.deskripsi_shopee || ''),
       varian_shopee: safeVarian,
