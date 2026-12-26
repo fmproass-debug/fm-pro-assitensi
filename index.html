@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fm Pro Assitensi — Shopee &amp; TikTok AI Studio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            shopee: '#ee4d2d',
+            tiktok: '#25f4ee',
+            surface: '#111827',
+            card: '#1f2937'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background: radial-gradient(circle at top left, rgba(238, 77, 45, 0.08), transparent 36%),
+                  radial-gradient(circle at top right, rgba(37, 244, 238, 0.06), transparent 34%),
+                  #0b0f19;
+    }
+    textarea::-webkit-scrollbar {
+      width: 6px;
+    }
+    textarea::-webkit-scrollbar-thumb {
+      background: #374151;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen text-slate-100 antialiased">
+  <div class="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
+    <!-- Header -->
+    <header class="mb-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <div class="inline-flex items-center gap-2 rounded-full border border-orange-500/30 bg-orange-500/10 px-3 py-1 text-xs font-medium text-orange-300">
+          <span>AI Listing Generator</span>
+          <span class="h-1 w-1 rounded-full bg-orange-400"></span>
+          <span>Plain ASCII Ready</span>
+        </div>
+        <h1 class="mt-3 text-2xl font-bold tracking-tight text-white sm:text-3xl">
+          Fm Pro Assitensi
+        </h1>
+        <p class="mt-1 text-sm text-slate-400">
+          Buat judul SEO, deskripsi Shopee/TikTok bebas simbol khusus, hook video, dan cek varian maksimal 20 karakter.
+        </p>
+      </div>
+      <div class="flex items-center gap-2 text-xs text-slate-400">
+        <span class="rounded-lg border border-slate-700 bg-slate-900/70 px-3 py-1.5">
+          Backend: <span class="font-mono text-emerald-400">/api/generate</span>
+        </span>
+      </div>
+    </header>
+
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <!-- Left: Input Form -->
+      <section class="lg:col-span-5">
+        <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-5 shadow-xl backdrop-blur">
+          <h2 class="mb-4 text-base font-semibold text-white">Data Produk</h2>
+
+          <form id="productForm" class="space-y-4">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label for="prefixToko" class="mb-1 block text-xs font-medium text-slate-300">
+                  Prefix / Nama Toko
+                </label>
+                <input
+                  id="prefixToko"
+                  type="text"
+                  placeholder="Contoh: SnackShoop"
+                  class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-orange-500 focus:outline-none focus:ring-1 focus:ring-orange-500"
+                />
+              </div>
+              <div>
+                <label for="kategori" class="mb-1 block text-xs font-medium text-slate-300">
+                  Kategori
+                </label>
+                <input
+                  id="kategori"
+                  type="text"
+                  placeholder="Contoh: Permen / Snack"
+                  class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-orange-500 focus:outline-none focus:ring-1 focus:ring-orange-500"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label for="namaProduk" class="mb-1 block text-xs font-medium text-slate-300">
+                Nama Produk <span class="text-orange-400">*</span>
+              </label>
+              <input
+                id="namaProduk"
+                type="text"
+                required
+                placeholder="Contoh: Permen Lollipop Musik Rasa Stroberi"
+                class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-orange-500 focus:outline-none focus:ring-1 focus:ring-orange-500"
+              />
+            </div>
+
+            <div>
+              <label for="berat" class="mb-1 block text-xs font-medium text-slate-300">
+                Berat / Isi per Pack
+              </label>
+              <input
+                id="berat"
+                type="text"
+                placeholder="Contoh: 1 pack isi 12 pcs / 120g"
+                class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-orange-500 focus:outline-none focus:ring-1 focus:ring-orange-500"
+              />
+            </div>
+
+            <div>
+              <div class="mb-1 flex items-center justify-between">
+                <label for="varian" class="block text-xs font-medium text-slate-300">
+                  Daftar Varian (pisahkan koma)
+                </label>
+                <span class="text-[11px] text-slate-400">Batas Shopee: 20 karakter</span>
+              </div>
+              <textarea
+                id="varian"
+                rows="2"
+                placeholder="Contoh: Stroberi, Cokelat Dubai Pistachio, Mangga Manis"
+                class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-orange-500 focus:outline-none focus:ring-1 focus:ring-orange-500"
+              ></textarea>
+              <!-- Live Variant Validator -->
+              <div id="liveVariantCheck" class="mt-2 flex flex-wrap gap-1.5"></div>
+            </div>
+
+            <div>
+              <label for="keunggulan" class="mb-1 block text-xs font-medium text-slate-300">
+                Keunggulan / Selling Point
+              </label>
+              <textarea
+                id="keunggulan"
+                rows="3"
+                placeholder="Contoh: Rasa buah segar, kemasan praktis mudah dibawa, cocok untuk hadiah atau stok camilan."
+                class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-orange-500 focus:outline-none focus:ring-1 focus:ring-orange-500"
+              ></textarea>
+            </div>
+
+            <div>
+              <label for="platform" class="mb-1 block text-xs font-medium text-slate-300">
+                Fokus Platform
+              </label>
+              <select
+                id="platform"
+                class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-orange-500 focus:outline-none focus:ring-1 focus:ring-orange-500"
+              >
+                <option value="Shopee & TikTok">Shopee &amp; TikTok Shop</option>
+                <option value="Shopee Saja">Shopee Saja</option>
+                <option value="TikTok Shop Saja">TikTok Shop Saja</option>
+              </select>
+            </div>
+
+            <div class="flex flex-col gap-2 pt-2 sm:flex-row">
+              <button
+                id="submitBtn"
+                type="submit"
+                class="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-orange-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-orange-600/20 transition hover:bg-orange-500 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <svg id="btnSpinner" class="hidden h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none">
+                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+                </svg>
+                <span id="btnLabel">Generate Listing AI</span>
+              </button>
+              <button
+                id="resetBtn"
+                type="button"
+                class="rounded-xl border border-slate-700 bg-slate-800 px-4 py-2.5 text-sm font-medium text-slate-300 transition hover:bg-slate-700"
+              >
+                Reset
+              </button>
+            </div>
+          </form>
+
+          <div id="errorBox" class="mt-4 hidden rounded-xl border border-red-500/40 bg-red-500/10 p-3 text-xs text-red-200"></div>
+        </div>
+      </section>
+
+      <!-- Right: Output Panels -->
+      <section class="space-y-4 lg:col-span-7">
+        <!-- Empty State -->
+        <div id="emptyState" class="flex h-full min-h-[380px] flex-col items-center justify-center rounded-2xl border border-dashed border-slate-800 bg-slate-900/40 p-8 text-center">
+          <div class="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-800 text-orange-400">
+            <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z" />
+            </svg>
+          </div>
+          <h3 class="text-sm font-semibold text-white">Hasil listing akan muncul di sini</h3>
+          <p class="mt-1 max-w-sm text-xs text-slate-400">
+            Isi data produk di sebelah kiri lalu klik Generate Listing AI. Seluruh output otomatis disaring ke format plain ASCII aman upload Shopee.
+          </p>
+        </div>
+
+        <!-- Results Container -->
+        <div id="resultsContainer" class="hidden space-y-4">
+          <!-- Judul Shopee -->
+          <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-5">
+            <div class="mb-2 flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <h3 class="text-sm font-semibold text-white">Judul SEO Shopee</h3>
+                <span id="judulShopeeCount" class="rounded-md bg-slate-800 px-2 py-0.5 font-mono text-[11px] text-slate-300">0 kar</span>
+              </div>
+              <button
+                type="button"
+                onclick="copyFromId('outJudulShopee', 'Judul Shopee disalin')"
+                class="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1 text-xs font-medium text-slate-200 transition hover:bg-slate-700"
+              >
+                Salin
+              </button>
+            </div>
+            <input
+              id="outJudulShopee"
+              type="text"
+              class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-orange-500 focus:outline-none"
+            />
+          </div>
+
+          <!-- Deskripsi Shopee -->
+          <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-5">
+            <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <h3 class="text-sm font-semibold text-white">Deskripsi Shopee</h3>
+                <span id="asciiStatusBadge" class="rounded-md bg-emerald-500/15 px-2 py-0.5 text-[11px] font-medium text-emerald-300">
+                  Plain ASCII: Aman Upload
+                </span>
+              </div>
+              <div class="flex items-center gap-2">
+                <button
+                  type="button"
+                  onclick="cleanOutputDescription()"
+                  class="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs font-medium text-amber-300 transition hover:bg-slate-700"
+                >
+                  Bersihkan ASCII
+                </button>
+                <button
+                  type="button"
+                  onclick="copyFromId('outDeskripsiShopee', 'Deskripsi Shopee disalin')"
+                  class="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1 text-xs font-medium text-slate-200 transition hover:bg-slate-700"
+                >
+                  Salin
+                </button>
+              </div>
+            </div>
+            <textarea
+              id="outDeskripsiShopee"
+              rows="8"
+              class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 font-mono text-xs leading-relaxed text-slate-100 focus:border-orange-500 focus:outline-none"
+            ></textarea>
+          </div>
+
+          <!-- Validasi Varian AI -->
+          <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-5">
+            <div class="mb-3 flex items-center justify-between">
+              <h3 class="text-sm font-semibold text-white">Validasi Varian Shopee (Maks 20 Karakter)</h3>
+              <button
+                type="button"
+                id="copyAllVariantsBtn"
+                class="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1 text-xs font-medium text-slate-200 transition hover:bg-slate-700"
+              >
+                Salin Semua
+              </button>
+            </div>
+            <div id="outVarianList" class="space-y-2"></div>
+          </div>
+
+          <!-- TikTok Shop -->
+          <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-5">
+            <div class="mb-2 flex items-center justify-between">
+              <h3 class="text-sm font-semibold text-white">Judul &amp; Hook Video TikTok Shop</h3>
+              <button
+                type="button"
+                onclick="copyFromId('outJudulTiktok', 'Judul TikTok disalin')"
+                class="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1 text-xs font-medium text-slate-200 transition hover:bg-slate-700"
+              >
+                Salin Judul
+              </button>
+            </div>
+            <input
+              id="outJudulTiktok"
+              type="text"
+              class="mb-4 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-cyan-400 focus:outline-none"
+            />
+            <p class="mb-2 text-xs font-medium text-slate-400">3 Ide Hook 3 Detik Pertama (Keranjang Kuning):</p>
+            <div id="outHookList" class="space-y-2"></div>
+          </div>
+
+          <!-- Keyword SEO -->
+          <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-5">
+            <div class="mb-2 flex items-center justify-between">
+              <h3 class="text-sm font-semibold text-white">Kata Kunci SEO Rekomendasi</h3>
+              <button
+                type="button"
+                id="copyKeywordsBtn"
+                class="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1 text-xs font-medium text-slate-200 transition hover:bg-slate-700"
+              >
+                Salin Keyword
+              </button>
+            </div>
+            <div id="outKeywords" class="flex flex-wrap gap-2"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="pointer-events-none fixed bottom-5 right-5 z-50 hidden rounded-xl border border-emerald-500/30 bg-slate-900 px-4 py-2.5 text-xs font-medium text-emerald-300 shadow-2xl"></div>
+
+  <script>
+    const form = document.getElementById('productForm');
+    const submitBtn = document.getElementById('submitBtn');
+    const btnSpinner = document.getElementById('btnSpinner');
+    const btnLabel = document.getElementById('btnLabel');
+    const errorBox = document.getElementById('errorBox');
+    const emptyState = document.getElementById('emptyState');
+    const resultsContainer = document.getElementById('resultsContainer');
+    const varianInput = document.getElementById('varian');
+    const liveVariantCheck = document.getElementById('liveVariantCheck');
+    const outJudulShopee = document.getElementById('outJudulShopee');
+    const outDeskripsiShopee = document.getElementById('outDeskripsiShopee');
+    const judulShopeeCount = document.getElementById('judulShopeeCount');
+    const asciiStatusBadge = document.getElementById('asciiStatusBadge');
+    const outVarianList = document.getElementById('outVarianList');
+    const outJudulTiktok = document.getElementById('outJudulTiktok');
+    const outHookList = document.getElementById('outHookList');
+    const outKeywords = document.getElementById('outKeywords');
+
+    let latestVariants = [];
+    let latestKeywords = [];
+
+    function toPlainAscii(str = '') {
+      return String(str)
+        .replace(/[\u2013\u2014\u2212]/g, '-')
+        .replace(/[\u2022\u2023\u25E6\u2043\u2219\u25CF\u25AA\u25B8]/g, '-')
+        .replace(/[\u2018\u2019\u201A\u201B]/g, "'")
+        .replace(/[\u201C\u201D\u201E\u201F]/g, '"')
+        .replace(/\u00D7/g, 'x')
+        .replace(/[~±°•►▸★☆✓✔✕✖]/g, '')
+        .replace(/[^\x0A\x0D\x20-\x7E]/g, '')
+        .replace(/[ \t]{2,}/g, ' ')
+        .replace(/\n{3,}/g, '\n\n')
+        .trim();
+    }
+
+    function hasNonAscii(str = '') {
+      return /[^\x0A\x0D\x20-\x7E~]/.test(str) || /[~±°•—–×]/.test(str);
+    }
+
+    function escapeHtml(text = '') {
+      return String(text)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => toast.classList.add('hidden'), 2200);
+    }
+
+    async function copyText(text, label = 'Disalin ke clipboard') {
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast(label);
+      } catch {
+        showToast('Gagal menyalin otomatis. Silakan salin manual.');
+      }
+    }
+
+    window.copyFromId = function (id, label) {
+      const el = document.getElementById(id);
+      if (el) copyText(el.value, label);
+    };
+
+    window.cleanOutputDescription = function () {
+      outDeskripsiShopee.value = toPlainAscii(outDeskripsiShopee.value);
+      updateAsciiBadge();
+      showToast('Deskripsi dibersihkan ke plain ASCII');
+    };
+
+    function updateAsciiBadge() {
+      const dirty = hasNonAscii(outDeskripsiShopee.value);
+      if (dirty) {
+        asciiStatusBadge.className = 'rounded-md bg-amber-500/15 px-2 py-0.5 text-[11px] font-medium text-amber-300';
+        asciiStatusBadge.textContent = 'Ada Simbol Non-ASCII';
+      } else {
+        asciiStatusBadge.className = 'rounded-md bg-emerald-500/15 px-2 py-0.5 text-[11px] font-medium text-emerald-300';
+        asciiStatusBadge.textContent = 'Plain ASCII: Aman Upload';
+      }
+    }
+
+    function updateTitleCount() {
+      const len = outJudulShopee.value.length;
+      judulShopeeCount.textContent = `${len} kar`;
+      judulShopeeCount.className = len > 120
+        ? 'rounded-md bg-red-500/20 px-2 py-0.5 font-mono text-[11px] text-red-300'
+        : 'rounded-md bg-slate-800 px-2 py-0.5 font-mono text-[11px] text-slate-300';
+    }
+
+    function renderLiveVariants() {
+      const raw = varianInput.value.split(/[\n,]+/).map(v => toPlainAscii(v)).filter(Boolean);
+      if (!raw.length) {
+        liveVariantCheck.innerHTML = '';
+        return;
+      }
+      liveVariantCheck.innerHTML = raw.map(item => {
+        const len = item.length;
+        const ok = len <= 20;
+        const badgeClass = ok
+          ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
+          : 'border-red-500/40 bg-red-500/10 text-red-300';
+        return `<span class="inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-[11px] ${badgeClass}">
+          ${escapeHtml(item)} <strong class="font-mono">(${len}/20)</strong>
+        </span>`;
+      }).join('');
+    }
+
+    varianInput.addEventListener('input', renderLiveVariants);
+    outJudulShopee.addEventListener('input', updateTitleCount);
+    outDeskripsiShopee.addEventListener('input', updateAsciiBadge);
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      form.reset();
+      liveVariantCheck.innerHTML = '';
+      errorBox.classList.add('hidden');
+      emptyState.classList.remove('hidden');
+      resultsContainer.classList.add('hidden');
+    });
+
+    document.getElementById('copyAllVariantsBtn').addEventListener('click', () => {
+      if (!latestVariants.length) return;
+      copyText(latestVariants.map(v => v.rekomendasi).join('\n'), 'Semua varian disalin');
+    });
+
+    document.getElementById('copyKeywordsBtn').addEventListener('click', () => {
+      if (!latestKeywords.length) return;
+      copyText(latestKeywords.join(', '), 'Kata kunci SEO disalin');
+    });
+
+    function setLoading(loading) {
+      submitBtn.disabled = loading;
+      btnSpinner.classList.toggle('hidden', !loading);
+      btnLabel.textContent = loading ? 'Menghasilkan Listing...' : 'Generate Listing AI';
+    }
+
+    function showError(msg) {
+      errorBox.textContent = msg;
+      errorBox.classList.remove('hidden');
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      errorBox.classList.add('hidden');
+
+      const payload = {
+        prefixToko: document.getElementById('prefixToko').value.trim(),
+        kategori: document.getElementById('kategori').value.trim(),
+        namaProduk: document.getElementById('namaProduk').value.trim(),
+        berat: document.getElementById('berat').value.trim(),
+        varian: varianInput.value.trim(),
+        keunggulan: document.getElementById('keunggulan').value.trim(),
+        platform: document.getElementById('platform').value
+      };
+
+      if (!payload.namaProduk) {
+        showError('Nama produk wajib diisi.');
+        return;
+      }
+
+      setLoading(true);
+      try {
+        const res = await fetch('/api/generate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data.error || `Gagal memanggil /api/generate (HTTP ${res.status}).`);
+        }
+
+        outJudulShopee.value = toPlainAscii(data.judul_shopee || '');
+        updateTitleCount();
+
+        outDeskripsiShopee.value = toPlainAscii(data.deskripsi_shopee || '');
+        updateAsciiBadge();
+
+        latestVariants = Array.isArray(data.varian_shopee) ? data.varian_shopee : [];
+        if (latestVariants.length) {
+          outVarianList.innerHTML = latestVariants.map((v, idx) => {
+            const rek = toPlainAscii(v.rekomendasi || v.asli || '');
+            const len = rek.length;
+            const ok = len <= 20;
+            const badge = ok
+              ? `<span class="rounded bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[11px] text-emerald-300">OK ${len}/20</span>`
+              : `<span class="rounded bg-red-500/15 px-1.5 py-0.5 font-mono text-[11px] text-red-300">LEBIH ${len}/20</span>`;
+            return `<div class="flex items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-950 px-3 py-2">
+              <div class="min-w-0">
+                <p class="truncate text-sm font-medium text-white">${escapeHtml(rek)}</p>
+                ${v.asli && v.asli !== rek ? `<p class="text-[11px] text-slate-400">Asli: ${escapeHtml(v.asli)}</p>` : ''}
+              </div>
+              <div class="flex shrink-0 items-center gap-2">
+                ${badge}
+                <button type="button" data-copy="${escapeHtml(rek)}" class="copy-var-btn rounded-md border border-slate-700 bg-slate-800 px-2 py-1 text-[11px] text-slate-200 hover:bg-slate-700">
+                  Salin
+                </button>
+              </div>
+            </div>`;
+          }).join('');
+          document.querySelectorAll('.copy-var-btn').forEach(btn => {
+            btn.addEventListener('click', () => copyText(btn.dataset.copy, 'Varian disalin'));
+          });
+        } else {
+          outVarianList.innerHTML = '<p class="text-xs text-slate-400">Tidak ada varian yang dimasukkan.</p>';
+        }
+
+        outJudulTiktok.value = toPlainAscii(data.judul_tiktok || '');
+        const hooks = Array.isArray(data.hook_tiktok) ? data.hook_tiktok : [];
+        outHookList.innerHTML = hooks.map((h, i) => {
+          const clean = toPlainAscii(h);
+          return `<div class="flex items-start justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950 px-3 py-2">
+            <p class="text-xs text-slate-200"><span class="mr-1.5 font-semibold text-cyan-400">#${i + 1}</span>${escapeHtml(clean)}</p>
+            <button type="button" data-copy="${escapeHtml(clean)}" class="copy-hook-btn shrink-0 rounded-md border border-slate-700 bg-slate-800 px-2 py-1 text-[11px] text-slate-200 hover:bg-slate-700">
+              Salin
+            </button>
+          </div>`;
+        }).join('');
+        document.querySelectorAll('.copy-hook-btn').forEach(btn => {
+          btn.addEventListener('click', () => copyText(btn.dataset.copy, 'Hook TikTok disalin'));
+        });
+
+        latestKeywords = Array.isArray(data.keyword_seo) ? data.keyword_seo.map(k => toPlainAscii(k)) : [];
+        outKeywords.innerHTML = latestKeywords.map(k =>
+          `<span class="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-xs text-slate-200">${escapeHtml(k)}</span>`
+        ).join('');
+
+        emptyState.classList.add('hidden');
+        resultsContainer.classList.remove('hidden');
+        showToast('Listing AI berhasil dibuat!');
+      } catch (err) {
+        showError(`${err.message} (Pastikan GEMINI_API_KEY sudah diatur di Vercel Environment Variables.)`);
+      } finally {
+        setLoading(false);
+      }
+    });
+  </script>
+</body>
+</html>
