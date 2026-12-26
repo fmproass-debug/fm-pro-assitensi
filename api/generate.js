@@ -1,10 +1,14 @@
 import { GoogleGenAI } from '@google/genai';
 
+// Urutan dari yang paling cepat & stabil agar tidak timeout di Vercel
 const MODEL_CANDIDATES = [
-  'gemini-4-hydrogen',
+  'gemini-3.5-flash-lite',
+  'gemini-3.1-flash-lite',
   'gemini-3.8-flash',
-  'gemini-3.5-flash-lite'
+  'gemini-4-hydrogen'
 ];
+
+const PER_MODEL_TIMEOUT_MS = 8500;
 
 function sanitizePlainAscii(input = '') {
   if (typeof input !== 'string') return '';
@@ -28,31 +32,51 @@ function isRetryableError(err) {
     status === 503 ||
     status === 429 ||
     status === 500 ||
+    status === 404 ||
     msg.includes('503') ||
+    msg.includes('404') ||
+    msg.includes('timeout') ||
     msg.includes('high demand') ||
     msg.includes('overloaded') ||
     msg.includes('resource exhausted') ||
-    msg.includes('unavailable')
+    msg.includes('unavailable') ||
+    msg.includes('not found')
   );
+}
+
+function withTimeout(promise, ms, label) {
+  let timer;
+  const timeoutPromise = new Promise((_, reject) => {
+    timer = setTimeout(() => {
+      const err = new Error(`Timeout setelah ${Math.round(ms / 1000)} detik pada model ${label}`);
+      err.code = 503;
+      reject(err);
+    }, ms);
+  });
+  return Promise.race([promise, timeoutPromise]).finally(() => clearTimeout(timer));
 }
 
 async function generateWithFallback(ai, userPrompt, systemPrompt) {
   let lastError = null;
   for (const model of MODEL_CANDIDATES) {
     try {
-      const response = await ai.models.generateContent({
-        model,
-        contents: userPrompt,
-        config: {
-          systemInstruction: systemPrompt,
-          responseMimeType: 'application/json',
-          temperature: 0.35
-        }
-      });
+      const response = await withTimeout(
+        ai.models.generateContent({
+          model,
+          contents: userPrompt,
+          config: {
+            systemInstruction: systemPrompt,
+            responseMimeType: 'application/json',
+            temperature: 0.35
+          }
+        }),
+        PER_MODEL_TIMEOUT_MS,
+        model
+      );
       return { response, modelUsed: model };
     } catch (err) {
       lastError = err;
-      console.warn(`Model ${model} gagal (${err?.status || 'err'}):`, err?.message);
+      console.warn(`Model ${model} gagal (${err?.status || err?.code || 'err'}):`, err?.message);
       if (!isRetryableError(err)) {
         throw err;
       }
