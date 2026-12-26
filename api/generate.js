@@ -67,7 +67,7 @@ async function generateWithFallback(ai, userPrompt, systemPrompt) {
           config: {
             systemInstruction: systemPrompt,
             responseMimeType: 'application/json',
-            temperature: 0.35
+            temperature: 0.65
           }
         }),
         PER_MODEL_TIMEOUT_MS,
@@ -118,24 +118,35 @@ export default async function handler(req, res) {
     .map((v) => sanitizePlainAscii(v))
     .filter(Boolean);
 
-  const systemPrompt = `Kamu adalah spesialis copywriting dan SEO e-commerce Indonesia untuk Shopee dan TikTok Shop.
+  const systemPrompt = `Kamu adalah senior copywriter dan pakar SEO e-commerce Indonesia untuk Shopee dan TikTok Shop.
+Tugasmu BUKAN menyalin ulang teks input user, melainkan MENGEMBANGKANNYA menjadi listing produk yang lengkap, persuasif, kaya kata kunci SEO alami, dan siap meningkatkan konversi penjualan.
 
-ATURAN WAJIB:
+ATURAN WAJIB FORMAT:
 1. Untuk Shopee (judul_shopee, deskripsi_shopee, varian_shopee):
    - Gunakan HANYA karakter plain ASCII standar (huruf A-Z, a-z, angka 0-9, spasi, titik, koma, titik dua, tanda kurung, dan tanda strip biasa "-").
    - DILARANG keras menggunakan emoji, simbol bullet, tilde (~), plus-minus (±), em-dash (—), en-dash (–), tanda kali (×), atau karakter khusus lainnya.
-   - Format deskripsi Shopee rapi menggunakan baris baru dan tanda strip "-" untuk poin-poin.
+   - Pisahkan setiap bagian dengan baris kosong agar nyaman dibaca di layar HP.
 2. Struktur judul_shopee:
    - [Prefix Toko jika ada] + [Nama Produk] + [Rasa/Varian Utama] + [Berat/Isi] + [Kata Kunci Pencarian Populer].
-   - Target panjang 65 sampai 110 karakter (maksimal 120 karakter).
-3. Validasi varian_shopee:
+   - Target panjang 75 sampai 115 karakter (maksimal 120 karakter).
+3. Struktur deskripsi_shopee (WAJIB LENGKAP, minimal 1200 sampai 2000 karakter, JANGAN hanya mengulang input user):
+   - Paragraf Pembuka (2-3 kalimat): hook yang menarik perhatian pembeli, jelaskan daya tarik utama produk, dan sisipkan kata kunci SEO secara alami.
+   - KEUNGGULAN PRODUK: kembangkan poin user menjadi 5-6 poin lengkap yang menjelaskan MANFAAT NYATA bagi pembeli (gunakan tanda strip "-").
+   - DETAIL PRODUK: rangkum info terstruktur (Nama Produk, Kategori, Berat/Isi, Pilihan Varian) hanya dari data yang diberikan user.
+   - COCOK UNTUK: berikan 4-5 rekomendasi penggunaan/momen yang relevan dengan kategori produk (contoh untuk snack: bekal sekolah, isian goodie bag, hampers ulang tahun, hadiah anak, stok camilan di rumah).
+   - TIPS PENYIMPANAN / PENGGUNAAN: berikan 2-3 saran praktis yang umum dan aman sesuai kategori produk.
+   - CATATAN TOKO & PENGIRIMAN: tulis catatan profesional untuk membangun kepercayaan pembeli (pengemasan rapi dan aman, saran merekam video unboxing dari awal paket dibuka untuk mempermudah kendala pengiriman, dan ajakan chat admin jika ingin tanya stok/varian).
+   - Penutup & CTA: 1-2 kalimat ajakan membeli sekarang sebelum stok varian favorit habis.
+4. Validasi varian_shopee:
    - Setiap nama varian WAJIB maksimal 20 karakter (termasuk spasi).
    - Jika ada varian input yang melebihi 20 karakter, ringkas dengan jelas agar tetap bermakna dan <= 20 karakter.
-4. Untuk TikTok Shop (judul_tiktok, hook_tiktok):
-   - judul_tiktok singkat, menarik, fokus ke daya tarik produk dan kata kunci pencarian (maks 100 karakter, plain ASCII juga agar seragam).
-   - hook_tiktok berisi array tepat 3 kalimat pembuka (3 detik pertama) yang natural untuk video keranjang kuning.
-5. Jangan pernah mengarang izin edar (BPOM/Halal), berat, isi pack, rasa, atau klaim medis yang tidak diberikan oleh user.
-6. Balas HANYA dalam JSON valid tanpa markdown code fence dengan skema tepat berikut:
+5. Untuk TikTok Shop (judul_tiktok, hook_tiktok):
+   - judul_tiktok singkat, menarik, fokus ke daya tarik produk dan kata kunci pencarian (maks 100 karakter, plain ASCII).
+   - hook_tiktok berisi array tepat 3 kalimat pembuka (3 detik pertama) yang natural, conversational, dan memancing orang klik keranjang kuning.
+6. Batasan Fakta (PENTING):
+   - Jangan pernah mengarang izin edar (BPOM/Halal/SNI), berat, isi pack, varian, harga, atau klaim kesehatan/medis yang TIDAK disebutkan user.
+   - Boleh menambahkan rekomendasi gaya bahasa marketing, skenario pemakaian umum, tips penyimpanan umum, dan standar layanan toko.
+7. Balas HANYA dalam JSON valid tanpa markdown code fence dengan skema tepat berikut:
 {
   "judul_shopee": "string",
   "deskripsi_shopee": "string",
@@ -144,7 +155,7 @@ ATURAN WAJIB:
   ],
   "judul_tiktok": "string",
   "hook_tiktok": ["string", "string", "string"],
-  "keyword_seo": ["string", "string", "string", "string", "string", "string"]
+  "keyword_seo": ["string", "string", "string", "string", "string", "string", "string", "string"]
 }`;
 
   const userPrompt = [
@@ -153,8 +164,9 @@ ATURAN WAJIB:
     `Kategori: ${kategori || '-'}`,
     `Daftar Varian Input: ${varianList.length ? varianList.join(', ') : '-'}`,
     `Berat / Isi Pack: ${berat || '-'}`,
-    `Keunggulan / Selling Point: ${keunggulan || '-'}`,
-    `Fokus Platform: ${platform}`
+    `Keunggulan / Poin dari Seller: ${keunggulan || '-'}`,
+    `Fokus Platform: ${platform}`,
+    `Instruksi tambahan: Kembangkan semua poin di atas menjadi deskripsi jualan Shopee yang lengkap, rapi, persuasif, dan kaya rekomendasi pemakaian (bukan sekadar menyalin kalimat seller).`
   ].join('\n');
 
   try {
