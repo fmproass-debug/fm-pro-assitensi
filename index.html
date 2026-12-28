@@ -44,21 +44,23 @@
     <!-- Header -->
     <header class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
       <div>
-        <div class="inline-flex items-center gap-2 rounded-full border border-orange-500/30 bg-orange-500/10 px-3 py-1 text-xs font-medium text-orange-300">
+        <div class="inline-flex flex-wrap items-center gap-2 rounded-full border border-orange-500/30 bg-orange-500/10 px-3 py-1 text-xs font-medium text-orange-300">
           <span>AI Listing Generator</span>
           <span class="h-1 w-1 rounded-full bg-orange-400"></span>
           <span>Kalkulator ROAS</span>
+          <span class="h-1 w-1 rounded-full bg-orange-400"></span>
+          <span>AI Edit Foto Produk</span>
         </div>
         <h1 class="mt-3 text-2xl font-bold tracking-tight text-white sm:text-3xl">
           Fm Pro Assitensi
         </h1>
         <p class="mt-1 text-sm text-slate-400">
-          Buat judul SEO, deskripsi Shopee/TikTok bebas simbol khusus, validasi varian 20 karakter, dan hitung ROAS iklan.
+          Buat judul SEO, deskripsi Shopee/TikTok bebas simbol khusus, hitung ROAS iklan, dan edit foto produk AI kualitas studio.
         </p>
       </div>
-      <div class="flex items-center gap-2 text-xs text-slate-400">
+      <div class="flex flex-wrap items-center gap-2 text-xs text-slate-400">
         <span class="rounded-lg border border-slate-700 bg-slate-900/70 px-3 py-1.5">
-          Backend: <span class="font-mono text-emerald-400">/api/generate</span>
+          Backend: <span class="font-mono text-emerald-400">/api/generate</span> &amp; <span class="font-mono text-cyan-400">/api/edit-image</span>
         </span>
       </div>
     </header>
@@ -82,6 +84,16 @@
         class="flex-1 rounded-xl px-4 py-2 text-sm font-medium text-slate-300 transition hover:text-white sm:flex-none"
       >
         Kalkulator ROAS
+      </button>
+      <button
+        id="tabPhotoBtn"
+        type="button"
+        role="tab"
+        aria-selected="false"
+        class="flex-1 rounded-xl px-4 py-2 text-sm font-medium text-slate-300 transition hover:text-white sm:flex-none inline-flex items-center justify-center gap-1.5"
+      >
+        <span>AI Edit Foto Produk</span>
+        <span class="rounded-full bg-cyan-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-cyan-300">AI</span>
       </button>
     </nav>
 
@@ -632,6 +644,225 @@
         </div>
       </section>
     </div>
+
+    <!-- TAB 3: AI Edit Foto Produk -->
+    <div id="panelPhoto" class="hidden grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <!-- Left: Controls -->
+      <section class="lg:col-span-5">
+        <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-5 shadow-xl backdrop-blur space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-base font-semibold text-white">Studio Edit Foto AI</h2>
+              <p class="text-xs text-slate-400">Upload foto produk mentah lalu ubah jadi foto katalog profesional.</p>
+            </div>
+            <button
+              id="photoResetBtn"
+              type="button"
+              class="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs font-medium text-slate-300 transition hover:bg-slate-700"
+            >
+              Reset
+            </button>
+          </div>
+
+          <!-- Upload Dropzone -->
+          <div>
+            <label class="mb-1.5 block text-xs font-medium text-slate-300">
+              1. Upload Foto Produk <span class="text-orange-400">*</span>
+            </label>
+            <input id="photoFileInput" type="file" accept="image/png,image/jpeg,image/webp" class="hidden" />
+            <div
+              id="photoDropzone"
+              class="group relative flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-700 bg-slate-950/70 p-4 text-center transition hover:border-cyan-500/60 hover:bg-slate-900/80"
+            >
+              <div id="photoUploadPlaceholder" class="py-3">
+                <div class="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-slate-800 text-cyan-400">
+                  <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                  </svg>
+                </div>
+                <p class="text-xs font-medium text-slate-200">Klik atau seret foto produk ke sini</p>
+                <p class="mt-0.5 text-[11px] text-slate-500">JPG, PNG, WEBP (otomatis dikompres agar cepat &amp; tajam)</p>
+              </div>
+              <div id="photoInputThumbWrap" class="hidden w-full">
+                <div class="flex items-center gap-3 text-left">
+                  <img id="photoInputThumb" src="" alt="Preview Input" class="h-16 w-16 rounded-lg border border-slate-700 object-cover bg-slate-900" />
+                  <div class="min-w-0 flex-1">
+                    <p id="photoInputName" class="truncate text-xs font-medium text-white">foto-produk.jpg</p>
+                    <p id="photoInputMeta" class="mt-0.5 text-[11px] text-slate-400">Siap diproses</p>
+                    <span class="mt-1 inline-block text-[11px] text-cyan-400 group-hover:underline">Klik untuk ganti foto</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Style Presets -->
+          <div>
+            <label class="mb-1.5 block text-xs font-medium text-slate-300">2. Pilih Gaya Studio (Preset)</label>
+            <div id="photoPresetGrid" class="grid grid-cols-2 gap-2">
+              <button type="button" data-preset="studio-clean" class="photo-preset-btn rounded-xl border border-cyan-500/60 bg-cyan-500/15 px-3 py-2 text-left text-xs font-medium text-cyan-200 transition">
+                Studio Putih Bersih
+                <span class="block text-[10px] font-normal text-slate-400">Shopee &amp; Katalog</span>
+              </button>
+              <button type="button" data-preset="lifestyle-meja" class="photo-preset-btn rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-left text-xs font-medium text-slate-300 transition hover:border-slate-500">
+                Meja Kayu Aesthetic
+                <span class="block text-[10px] font-normal text-slate-500">Cahaya pagi natural</span>
+              </button>
+              <button type="button" data-preset="luxury-dark" class="photo-preset-btn rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-left text-xs font-medium text-slate-300 transition hover:border-slate-500">
+                Mewah / Dark Studio
+                <span class="block text-[10px] font-normal text-slate-500">Marmer gelap &amp; rim light</span>
+              </button>
+              <button type="button" data-preset="pastel-aesthetic" class="photo-preset-btn rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-left text-xs font-medium text-slate-300 transition hover:border-slate-500">
+                Pastel Minimalis
+                <span class="block text-[10px] font-normal text-slate-500">Podium lembut modern</span>
+              </button>
+              <button type="button" data-preset="outdoor-natural" class="photo-preset-btn rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-left text-xs font-medium text-slate-300 transition hover:border-slate-500">
+                Outdoor / Alam Segar
+                <span class="block text-[10px] font-normal text-slate-500">Batu alam &amp; daun bokeh</span>
+              </button>
+              <button type="button" data-preset="custom" class="photo-preset-btn rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-left text-xs font-medium text-slate-300 transition hover:border-slate-500">
+                Custom Bebas
+                <span class="block text-[10px] font-normal text-slate-500">100% sesuai prompt</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Custom Prompt -->
+          <div>
+            <div class="mb-1.5 flex items-center justify-between">
+              <label for="photoPrompt" class="text-xs font-medium text-slate-300">
+                3. Instruksi Detail (Gaya ChatGPT)
+              </label>
+              <span class="text-[11px] text-slate-500">Opsional jika pakai preset</span>
+            </div>
+            <textarea
+              id="photoPrompt"
+              rows="3"
+              placeholder="Contoh: Ganti background jadi meja marmer putih dengan pencahayaan softbox studio, tambahkan bayangan natural di bawah produk, dan buat warna kemasan lebih cerah tajam..."
+              class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none"
+            ></textarea>
+            <div class="mt-2 flex flex-wrap gap-1.5">
+              <button type="button" class="photo-chip rounded-lg border border-slate-700 bg-slate-800/80 px-2 py-1 text-[11px] text-slate-300 hover:border-cyan-500/50 hover:text-cyan-200" data-add="Pencahayaan studio softbox yang merata dan tajam.">+ Softbox Studio</button>
+              <button type="button" class="photo-chip rounded-lg border border-slate-700 bg-slate-800/80 px-2 py-1 text-[11px] text-slate-300 hover:border-cyan-500/50 hover:text-cyan-200" data-add="Tambahkan bayangan kontak natural dan refleksi halus di permukaan.">+ Bayangan Natural</button>
+              <button type="button" class="photo-chip rounded-lg border border-slate-700 bg-slate-800/80 px-2 py-1 text-[11px] text-slate-300 hover:border-cyan-500/50 hover:text-cyan-200" data-add="Pertajam detail tekstur produk dan pastikan label tulisan tetap terbaca jelas.">+ Pertajam Detail</button>
+              <button type="button" class="photo-chip rounded-lg border border-slate-700 bg-slate-800/80 px-2 py-1 text-[11px] text-slate-300 hover:border-cyan-500/50 hover:text-cyan-200" data-add="Tambahkan properti dekorasi minimalis yang relevan di sekitar produk tanpa menutupi produk.">+ Properti Minimalis</button>
+            </div>
+          </div>
+
+          <!-- Aspect Ratio & Preserve -->
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label for="photoAspectRatio" class="mb-1 block text-xs font-medium text-slate-300">Rasio Hasil</label>
+              <select
+                id="photoAspectRatio"
+                class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-cyan-500 focus:outline-none"
+              >
+                <option value="auto">Ikuti Foto Asli (Auto)</option>
+                <option value="1:1" selected>1:1 (Shopee / Tokopedia)</option>
+                <option value="4:5">4:5 (Feed Instagram)</option>
+                <option value="3:4">3:4 (Katalog Potret)</option>
+                <option value="9:16">9:16 (TikTok / Reels)</option>
+                <option value="16:9">16:9 (Banner Toko)</option>
+              </select>
+            </div>
+            <label class="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-800 bg-slate-950 px-3 py-2 text-xs text-slate-300">
+              <input id="photoPreserveProduct" type="checkbox" checked class="h-4 w-4 rounded border-slate-600 bg-slate-900 text-cyan-500 focus:ring-cyan-500" />
+              <span>Jaga bentuk &amp; tulisan logo asli</span>
+            </label>
+          </div>
+
+          <!-- Error Box -->
+          <div id="photoErrorBox" class="hidden rounded-xl border border-red-500/40 bg-red-500/10 px-3.5 py-2.5 text-xs text-red-300"></div>
+
+          <!-- Submit Button -->
+          <button
+            id="photoSubmitBtn"
+            type="button"
+            class="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-600 to-blue-600 px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-cyan-950/50 transition hover:from-cyan-500 hover:to-blue-500 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            <svg id="photoSpinner" class="hidden h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+            </svg>
+            <span id="photoBtnLabel">Generate Edit Foto AI</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Right: Preview & Comparison -->
+      <section class="lg:col-span-7 space-y-4">
+        <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-5 shadow-xl">
+          <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <h2 class="text-base font-semibold text-white">Preview Hasil Foto AI</h2>
+              <span id="photoModelBadge" class="hidden rounded-md bg-slate-800 px-2 py-0.5 font-mono text-[11px] text-cyan-300"></span>
+            </div>
+            <div id="photoViewToggle" class="hidden inline-flex rounded-xl border border-slate-800 bg-slate-950 p-1 text-xs">
+              <button type="button" data-view="result" class="photo-view-btn rounded-lg bg-slate-800 px-2.5 py-1 font-medium text-white">Hasil AI</button>
+              <button type="button" data-view="original" class="photo-view-btn rounded-lg px-2.5 py-1 font-medium text-slate-400 hover:text-white">Foto Asli</button>
+              <button type="button" data-view="compare" class="photo-view-btn rounded-lg px-2.5 py-1 font-medium text-slate-400 hover:text-white">Bandingkan</button>
+            </div>
+          </div>
+
+          <!-- Empty State -->
+          <div id="photoEmptyState" class="flex min-h-[360px] flex-col items-center justify-center rounded-xl border border-dashed border-slate-800 bg-slate-950/60 p-8 text-center">
+            <div class="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-cyan-500/10 text-cyan-400">
+              <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
+              </svg>
+            </div>
+            <h3 class="text-sm font-semibold text-white">Hasil edit foto AI akan tampil di sini</h3>
+            <p class="mt-1 max-w-md text-xs text-slate-400">
+              Upload foto produk dari HP atau galeri, pilih gaya studio atau tulis instruksi bebas, lalu klik Generate Edit Foto AI.
+            </p>
+          </div>
+
+          <!-- Result Display -->
+          <div id="photoResultStage" class="hidden space-y-4">
+            <div id="photoSingleView" class="overflow-hidden rounded-xl border border-slate-800 bg-slate-950 flex items-center justify-center">
+              <img id="photoMainPreview" src="" alt="Hasil Foto AI" class="max-h-[480px] w-auto object-contain" />
+            </div>
+
+            <div id="photoCompareView" class="hidden grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div class="overflow-hidden rounded-xl border border-slate-800 bg-slate-950 p-2">
+                <p class="mb-1.5 text-center text-[11px] font-medium text-slate-400">Foto Asli (Before)</p>
+                <img id="photoCompareBefore" src="" alt="Before" class="mx-auto max-h-[380px] w-auto rounded-lg object-contain" />
+              </div>
+              <div class="overflow-hidden rounded-xl border border-cyan-500/40 bg-slate-950 p-2">
+                <p class="mb-1.5 text-center text-[11px] font-medium text-cyan-300">Hasil AI (After)</p>
+                <img id="photoCompareAfter" src="" alt="After" class="mx-auto max-h-[380px] w-auto rounded-lg object-contain" />
+              </div>
+            </div>
+
+            <p id="photoAiCaption" class="hidden rounded-xl border border-slate-800 bg-slate-950 px-3 py-2 text-xs text-slate-300"></p>
+
+            <!-- Action Buttons -->
+            <div class="flex flex-wrap items-center gap-2">
+              <button
+                id="photoDownloadBtn"
+                type="button"
+                class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-emerald-500"
+              >
+                Download Hasil Foto
+              </button>
+              <button
+                id="photoIterateBtn"
+                type="button"
+                class="inline-flex items-center gap-1.5 rounded-xl border border-cyan-500/40 bg-cyan-500/10 px-4 py-2 text-xs font-semibold text-cyan-200 transition hover:bg-cyan-500/20"
+              >
+                Jadikan Bahan Edit Lanjutan
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Session History -->
+        <div id="photoHistoryWrap" class="hidden rounded-2xl border border-slate-800 bg-slate-900/80 p-4">
+          <h3 class="mb-2.5 text-xs font-semibold uppercase tracking-wider text-slate-400">Riwayat Edit Sesi Ini</h3>
+          <div id="photoHistoryList" class="flex gap-2.5 overflow-x-auto pb-1"></div>
+        </div>
+      </section>
+    </div>
   </div>
 
   <!-- Toast -->
@@ -641,28 +872,35 @@
     // ---------- Tabs ----------
     const tabListingBtn = document.getElementById('tabListingBtn');
     const tabRoasBtn = document.getElementById('tabRoasBtn');
+    const tabPhotoBtn = document.getElementById('tabPhotoBtn');
     const panelListing = document.getElementById('panelListing');
     const panelRoas = document.getElementById('panelRoas');
+    const panelPhoto = document.getElementById('panelPhoto');
 
     function switchTab(active) {
       const isListing = active === 'listing';
+      const isRoas = active === 'roas';
+      const isPhoto = active === 'photo';
+
       panelListing.classList.toggle('hidden', !isListing);
-      panelRoas.classList.toggle('hidden', isListing);
+      panelRoas.classList.toggle('hidden', !isRoas);
+      panelPhoto.classList.toggle('hidden', !isPhoto);
 
       tabListingBtn.setAttribute('aria-selected', String(isListing));
-      tabRoasBtn.setAttribute('aria-selected', String(!isListing));
+      tabRoasBtn.setAttribute('aria-selected', String(isRoas));
+      tabPhotoBtn.setAttribute('aria-selected', String(isPhoto));
 
-      tabListingBtn.className = isListing
-        ? 'flex-1 rounded-xl bg-orange-600 px-4 py-2 text-sm font-semibold text-white shadow transition sm:flex-none'
-        : 'flex-1 rounded-xl px-4 py-2 text-sm font-medium text-slate-300 transition hover:text-white sm:flex-none';
+      const activeClass = 'flex-1 rounded-xl bg-orange-600 px-4 py-2 text-sm font-semibold text-white shadow transition sm:flex-none inline-flex items-center justify-center gap-1.5';
+      const inactiveClass = 'flex-1 rounded-xl px-4 py-2 text-sm font-medium text-slate-300 transition hover:text-white sm:flex-none inline-flex items-center justify-center gap-1.5';
 
-      tabRoasBtn.className = !isListing
-        ? 'flex-1 rounded-xl bg-orange-600 px-4 py-2 text-sm font-semibold text-white shadow transition sm:flex-none'
-        : 'flex-1 rounded-xl px-4 py-2 text-sm font-medium text-slate-300 transition hover:text-white sm:flex-none';
+      tabListingBtn.className = isListing ? activeClass : inactiveClass;
+      tabRoasBtn.className = isRoas ? activeClass : inactiveClass;
+      tabPhotoBtn.className = isPhoto ? activeClass : inactiveClass;
     }
 
     tabListingBtn.addEventListener('click', () => switchTab('listing'));
     tabRoasBtn.addEventListener('click', () => switchTab('roas'));
+    tabPhotoBtn.addEventListener('click', () => switchTab('photo'));
 
     // ---------- Shared Helpers ----------
     function toPlainAscii(str = '') {
@@ -1127,6 +1365,300 @@
     });
 
     calcRoas();
+
+    // ---------- AI Edit Foto Produk ----------
+    const photoFileInput = document.getElementById('photoFileInput');
+    const photoDropzone = document.getElementById('photoDropzone');
+    const photoUploadPlaceholder = document.getElementById('photoUploadPlaceholder');
+    const photoInputThumbWrap = document.getElementById('photoInputThumbWrap');
+    const photoInputThumb = document.getElementById('photoInputThumb');
+    const photoInputName = document.getElementById('photoInputName');
+    const photoInputMeta = document.getElementById('photoInputMeta');
+    const photoPrompt = document.getElementById('photoPrompt');
+    const photoAspectRatio = document.getElementById('photoAspectRatio');
+    const photoPreserveProduct = document.getElementById('photoPreserveProduct');
+    const photoSubmitBtn = document.getElementById('photoSubmitBtn');
+    const photoSpinner = document.getElementById('photoSpinner');
+    const photoBtnLabel = document.getElementById('photoBtnLabel');
+    const photoErrorBox = document.getElementById('photoErrorBox');
+    const photoEmptyState = document.getElementById('photoEmptyState');
+    const photoResultStage = document.getElementById('photoResultStage');
+    const photoViewToggle = document.getElementById('photoViewToggle');
+    const photoSingleView = document.getElementById('photoSingleView');
+    const photoCompareView = document.getElementById('photoCompareView');
+    const photoMainPreview = document.getElementById('photoMainPreview');
+    const photoCompareBefore = document.getElementById('photoCompareBefore');
+    const photoCompareAfter = document.getElementById('photoCompareAfter');
+    const photoModelBadge = document.getElementById('photoModelBadge');
+    const photoAiCaption = document.getElementById('photoAiCaption');
+    const photoDownloadBtn = document.getElementById('photoDownloadBtn');
+    const photoIterateBtn = document.getElementById('photoIterateBtn');
+    const photoHistoryWrap = document.getElementById('photoHistoryWrap');
+    const photoHistoryList = document.getElementById('photoHistoryList');
+
+    let photoInputDataUrl = '';
+    let photoInputMime = 'image/jpeg';
+    let photoResultDataUrl = '';
+    let photoResultMime = 'image/png';
+    let selectedPhotoPreset = 'studio-clean';
+    let currentPhotoView = 'result';
+    const photoHistory = [];
+
+    function compressImageFile(file, maxSide = 1600, quality = 0.9) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Gagal membaca file gambar.'));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('Format gambar tidak didukung.'));
+          img.onload = () => {
+            let { width, height } = img;
+            if (width > maxSide || height > maxSide) {
+              if (width >= height) {
+                height = Math.round((height * maxSide) / width);
+                width = maxSide;
+              } else {
+                width = Math.round((width * maxSide) / height);
+                height = maxSide;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, width, height);
+            const outMime = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
+            let dataUrl = canvas.toDataURL(outMime, quality);
+            // Jika PNG terlalu besar (>2.8MB base64), ubah ke JPEG kualitas tinggi agar aman di Vercel
+            if (dataUrl.length > 3_800_000) {
+              dataUrl = canvas.toDataURL('image/jpeg', 0.88);
+              resolve({ dataUrl, mimeType: 'image/jpeg', width, height });
+            } else {
+              resolve({ dataUrl, mimeType: outMime, width, height });
+            }
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handlePhotoFile(file) {
+      if (!file || !file.type.startsWith('image/')) {
+        showToast('Pilih file gambar (JPG, PNG, atau WEBP).');
+        return;
+      }
+      try {
+        const compressed = await compressImageFile(file);
+        photoInputDataUrl = compressed.dataUrl;
+        photoInputMime = compressed.mimeType;
+        photoInputThumb.src = photoInputDataUrl;
+        photoInputName.textContent = file.name;
+        const approxKb = Math.round((photoInputDataUrl.length * 0.75) / 1024);
+        photoInputMeta.textContent = `${compressed.width}x${compressed.height} px • ~${approxKb} KB`;
+        photoUploadPlaceholder.classList.add('hidden');
+        photoInputThumbWrap.classList.remove('hidden');
+        photoErrorBox.classList.add('hidden');
+      } catch (err) {
+        photoErrorBox.textContent = err.message;
+        photoErrorBox.classList.remove('hidden');
+      }
+    }
+
+    photoDropzone.addEventListener('click', () => photoFileInput.click());
+    photoFileInput.addEventListener('change', (e) => {
+      if (e.target.files?.[0]) handlePhotoFile(e.target.files[0]);
+    });
+    photoDropzone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      photoDropzone.classList.add('border-cyan-400', 'bg-slate-900');
+    });
+    photoDropzone.addEventListener('dragleave', () => {
+      photoDropzone.classList.remove('border-cyan-400', 'bg-slate-900');
+    });
+    photoDropzone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      photoDropzone.classList.remove('border-cyan-400', 'bg-slate-900');
+      if (e.dataTransfer.files?.[0]) handlePhotoFile(e.dataTransfer.files[0]);
+    });
+
+    // Preset selection
+    document.querySelectorAll('.photo-preset-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        selectedPhotoPreset = btn.dataset.preset;
+        document.querySelectorAll('.photo-preset-btn').forEach((b) => {
+          const active = b === btn;
+          b.className = active
+            ? 'photo-preset-btn rounded-xl border border-cyan-500/60 bg-cyan-500/15 px-3 py-2 text-left text-xs font-medium text-cyan-200 transition'
+            : 'photo-preset-btn rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-left text-xs font-medium text-slate-300 transition hover:border-slate-500';
+        });
+      });
+    });
+
+    // Quick prompt chips
+    document.querySelectorAll('.photo-chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        const addition = chip.dataset.add || '';
+        const current = photoPrompt.value.trim();
+        photoPrompt.value = current ? `${current} ${addition}` : addition;
+        photoPrompt.focus();
+      });
+    });
+
+    function setPhotoView(mode) {
+      currentPhotoView = mode;
+      document.querySelectorAll('.photo-view-btn').forEach((b) => {
+        const active = b.dataset.view === mode;
+        b.className = active
+          ? 'photo-view-btn rounded-lg bg-slate-800 px-2.5 py-1 font-medium text-white'
+          : 'photo-view-btn rounded-lg px-2.5 py-1 font-medium text-slate-400 hover:text-white';
+      });
+      if (mode === 'compare') {
+        photoSingleView.classList.add('hidden');
+        photoCompareView.classList.remove('hidden');
+        photoCompareBefore.src = photoInputDataUrl;
+        photoCompareAfter.src = photoResultDataUrl;
+      } else {
+        photoCompareView.classList.add('hidden');
+        photoSingleView.classList.remove('hidden');
+        photoMainPreview.src = mode === 'original' ? photoInputDataUrl : photoResultDataUrl;
+      }
+    }
+
+    document.querySelectorAll('.photo-view-btn').forEach((btn) => {
+      btn.addEventListener('click', () => setPhotoView(btn.dataset.view));
+    });
+
+    function renderPhotoHistory() {
+      if (!photoHistory.length) {
+        photoHistoryWrap.classList.add('hidden');
+        return;
+      }
+      photoHistoryWrap.classList.remove('hidden');
+      photoHistoryList.innerHTML = '';
+      photoHistory.forEach((item, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'shrink-0 overflow-hidden rounded-lg border border-slate-700 bg-slate-950 p-1 transition hover:border-cyan-400';
+        btn.innerHTML = `<img src="${item.dataUrl}" alt="Edit ${idx + 1}" class="h-16 w-16 rounded object-cover" />`;
+        btn.addEventListener('click', () => {
+          photoResultDataUrl = item.dataUrl;
+          photoResultMime = item.mimeType;
+          photoModelBadge.textContent = item.modelUsed;
+          setPhotoView('result');
+        });
+        photoHistoryList.appendChild(btn);
+      });
+    }
+
+    photoSubmitBtn.addEventListener('click', async () => {
+      photoErrorBox.classList.add('hidden');
+      if (!photoInputDataUrl) {
+        photoErrorBox.textContent = 'Silakan upload foto produk terlebih dahulu.';
+        photoErrorBox.classList.remove('hidden');
+        return;
+      }
+      if (selectedPhotoPreset === 'custom' && !photoPrompt.value.trim()) {
+        photoErrorBox.textContent = 'Untuk mode Custom Bebas, tuliskan instruksi edit yang Anda inginkan.';
+        photoErrorBox.classList.remove('hidden');
+        return;
+      }
+
+      photoSubmitBtn.disabled = true;
+      photoSpinner.classList.remove('hidden');
+      photoBtnLabel.textContent = 'AI sedang memproses foto (10-25 detik)...';
+
+      try {
+        const res = await fetch('/api/edit-image', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            imageBase64: photoInputDataUrl,
+            mimeType: photoInputMime,
+            prompt: photoPrompt.value.trim(),
+            preset: selectedPhotoPreset,
+            aspectRatio: photoAspectRatio.value,
+            preserveProduct: photoPreserveProduct.checked
+          })
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.detail ? `${data.error} (${data.detail})` : data.error || 'Gagal memproses gambar.');
+        }
+
+        photoResultMime = data.mime_type || 'image/png';
+        photoResultDataUrl = `data:${photoResultMime};base64,${data.image_base64}`;
+
+        photoEmptyState.classList.add('hidden');
+        photoResultStage.classList.remove('hidden');
+        photoViewToggle.classList.remove('hidden');
+
+        photoModelBadge.textContent = data.model_used || 'gemini-image';
+        photoModelBadge.classList.remove('hidden');
+
+        if (data.caption) {
+          photoAiCaption.textContent = data.caption;
+          photoAiCaption.classList.remove('hidden');
+        } else {
+          photoAiCaption.classList.add('hidden');
+        }
+
+        photoHistory.unshift({
+          dataUrl: photoResultDataUrl,
+          mimeType: photoResultMime,
+          modelUsed: data.model_used || 'gemini-image'
+        });
+        if (photoHistory.length > 8) photoHistory.pop();
+        renderPhotoHistory();
+
+        setPhotoView('result');
+        showToast('Foto produk AI selesai diproses!');
+      } catch (err) {
+        photoErrorBox.textContent = err.message || 'Terjadi kesalahan saat memproses gambar.';
+        photoErrorBox.classList.remove('hidden');
+      } finally {
+        photoSubmitBtn.disabled = false;
+        photoSpinner.classList.add('hidden');
+        photoBtnLabel.textContent = 'Generate Edit Foto AI';
+      }
+    });
+
+    photoDownloadBtn.addEventListener('click', () => {
+      if (!photoResultDataUrl) return;
+      const ext = photoResultMime.includes('jpeg') || photoResultMime.includes('jpg') ? 'jpg' : 'png';
+      const a = document.createElement('a');
+      a.href = photoResultDataUrl;
+      a.download = `produk-ai-${Date.now()}.${ext}`;
+      a.click();
+      showToast('Mengunduh foto hasil AI...');
+    });
+
+    photoIterateBtn.addEventListener('click', () => {
+      if (!photoResultDataUrl) return;
+      photoInputDataUrl = photoResultDataUrl;
+      photoInputMime = photoResultMime;
+      photoInputThumb.src = photoInputDataUrl;
+      photoInputName.textContent = 'hasil-ai-lanjutan.png';
+      photoInputMeta.textContent = 'Siap untuk edit lanjutan (multi-turn)';
+      photoPrompt.value = '';
+      photoPrompt.focus();
+      showToast('Hasil AI dijadikan input edit lanjutan!');
+    });
+
+    document.getElementById('photoResetBtn').addEventListener('click', () => {
+      photoFileInput.value = '';
+      photoInputDataUrl = '';
+      photoResultDataUrl = '';
+      photoPrompt.value = '';
+      photoUploadPlaceholder.classList.remove('hidden');
+      photoInputThumbWrap.classList.add('hidden');
+      photoResultStage.classList.add('hidden');
+      photoViewToggle.classList.add('hidden');
+      photoModelBadge.classList.add('hidden');
+      photoEmptyState.classList.remove('hidden');
+      photoErrorBox.classList.add('hidden');
+    });
   </script>
 </body>
 </html>
