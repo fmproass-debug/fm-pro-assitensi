@@ -3,8 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Fm Pro Assitensi - Generator Judul, Deskripsi Shopee/TikTok Plain ASCII, dan Validasi Varian 20 Karakter dengan Gemini API di Vercel.",
+  "description": "Fm Pro Assitensi - Generator Judul, Deskripsi Shopee/TikTok Plain ASCII, Kalkulator ROAS, dan AI Edit Foto Produk.",
   "dependencies": {
-    "@google/genai": "^1.0.0"
+    "@google/genai": "^1.0.0",
+    "@huggingface/inference": "^3.0.0"
   }
 }
