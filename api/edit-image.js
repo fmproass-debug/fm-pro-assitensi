@@ -1,11 +1,10 @@
 import { GoogleGenAI } from '@google/genai';
-import { InferenceClient } from '@huggingface/inference';
+import { Client } from '@gradio/client';
 
-// Model open-source di Hugging Face Inference Providers
-const HF_QWEN_MODELS = [
+// Hugging Face Spaces (Gratis tanpa kartu kredit, cukup pakai HF_TOKEN)
+const HF_SPACES = [
   'Qwen/Qwen-Image-Edit',
-  'Qwen/Qwen-Image-Edit-2509',
-  'black-forest-labs/FLUX.1-Kontext-dev'
+  'Qwen/Qwen-Image-Edit-2509'
 ];
 
 // Fallback model Gemini (jika GEMINI_API_KEY memiliki billing aktif)
@@ -15,7 +14,7 @@ const GEMINI_IMAGE_MODELS = [
   'gemini-2.5-flash-image'
 ];
 
-const PER_MODEL_TIMEOUT_MS = 45000;
+const SPACE_TIMEOUT_MS = 52000;
 
 const PRESET_PROMPTS = {
   'studio-clean':
@@ -56,7 +55,7 @@ function withTimeout(promise, ms, label) {
   let timer;
   const timeoutPromise = new Promise((_, reject) => {
     timer = setTimeout(() => {
-      const err = new Error(`Timeout setelah ${Math.round(ms / 1000)} detik pada model ${label}`);
+      const err = new Error(`Timeout setelah ${Math.round(ms / 1000)} detik pada ${label}`);
       err.code = 503;
       reject(err);
     }, ms);
@@ -80,44 +79,126 @@ function buildEditInstruction({ prompt, preset, preserveProduct }) {
     .join(' ');
 }
 
-async function editWithHuggingFaceQwen(hfToken, { base64Data, mimeType, instruction }) {
-  const client = new InferenceClient(hfToken);
+function extractImageUrlFromGradioData(data) {
+  if (!data) return null;
+  const stack = Array.isArray(data) ? [...data] : [data];
+  while (stack.length) {
+    const item = stack.shift();
+    if (!item) continue;
+    if (typeof item === 'string' && (item.startsWith('http') || item.startsWith('data:image/'))) {
+      return item;
+    }
+    if (typeof item === 'object') {
+      if (typeof item.url === 'string') return item.url;
+      if (item.image && typeof item.image.url === 'string') return item.image.url;
+      if (Array.isArray(item)) stack.push(...item);
+      else Object.values(item).forEach((v) => {
+        if (v && typeof v === 'object') stack.push(v);
+      });
+    }
+  }
+  return null;
+}
+
+async function editWithHuggingFaceSpace(hfToken, { base64Data, mimeType, instruction }) {
   const imageBuffer = Buffer.from(base64Data, 'base64');
   const inputBlob = new Blob([imageBuffer], { type: mimeType || 'image/jpeg' });
-
   let lastError = null;
-  for (const model of HF_QWEN_MODELS) {
+
+  for (const spaceId of HF_SPACES) {
     try {
-      const resultBlob = await withTimeout(
-        client.imageToImage({
-          model,
-          inputs: inputBlob,
-          parameters: {
-            prompt: instruction,
-            num_inference_steps: 28,
-            guidance_scale: 4.5
-          }
-        }),
-        PER_MODEL_TIMEOUT_MS,
-        model
+      const client = await withTimeout(
+        Client.connect(spaceId, { token: hfToken }),
+        15000,
+        spaceId
       );
 
-      const arrayBuffer = await resultBlob.arrayBuffer();
-      const outBase64 = Buffer.from(arrayBuffer).toString('base64');
+      const apiInfo = await client.view_api();
+      const named = apiInfo?.named_endpoints || {};
+      const endpointNames = Object.keys(named);
+      const targetEndpoint =
+        endpointNames.find((k) => k.includes('infer') || k.includes('predict') || k.includes('edit')) ||
+        endpointNames[0] ||
+        '/infer';
+
+      const endpointSpec = named[targetEndpoint];
+      let payload = {
+        image: inputBlob,
+        prompt: instruction
+      };
+
+      // Sesuaikan nama parameter jika endpoint memakai array/nama khusus
+      if (endpointSpec?.parameters?.length) {
+        const mapped = {};
+        for (const param of endpointSpec.parameters) {
+          const pName = param.parameter_name || '';
+          const lower = pName.toLowerCase();
+          if (lower.includes('image') || lower.includes('img')) {
+            mapped[pName] = param.type === 'list' ? [{ image: inputBlob }] : inputBlob;
+          } else if (lower.includes('prompt') || lower.includes('instruction')) {
+            mapped[pName] = instruction;
+          } else if (lower.includes('seed')) {
+            mapped[pName] = Math.floor(Math.random() * 1000000);
+          } else if (lower.includes('randomize')) {
+            mapped[pName] = true;
+          } else if (lower.includes('guidance') || lower.includes('cfg')) {
+            mapped[pName] = 4.0;
+          } else if (lower.includes('step')) {
+            mapped[pName] = 28;
+          } else if (lower.includes('rewrite') || lower.includes('enhance')) {
+            mapped[pName] = true;
+          } else if (param.parameter_has_default) {
+            mapped[pName] = param.parameter_default;
+          }
+        }
+        if (Object.keys(mapped).length > 0) {
+          payload = mapped;
+        }
+      }
+
+      const result = await withTimeout(
+        client.predict(targetEndpoint, payload),
+        SPACE_TIMEOUT_MS,
+        spaceId
+      );
+
+      const imageUrl = extractImageUrlFromGradioData(result?.data);
+      if (!imageUrl) {
+        throw new Error(`Space ${spaceId} tidak mengembalikan URL gambar.`);
+      }
+
+      let outBase64 = '';
+      let outMime = 'image/png';
+      if (imageUrl.startsWith('data:image/')) {
+        const match = imageUrl.match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,(.+)$/);
+        if (match) {
+          outMime = match[1];
+          outBase64 = match[2];
+        }
+      } else {
+        const imgRes = await fetch(imageUrl, {
+          headers: hfToken ? { Authorization: `Bearer ${hfToken}` } : {}
+        });
+        if (!imgRes.ok) {
+          throw new Error(`Gagal mengunduh hasil gambar dari ${spaceId} (${imgRes.status}).`);
+        }
+        outMime = imgRes.headers.get('content-type') || 'image/png';
+        const arrBuf = await imgRes.arrayBuffer();
+        outBase64 = Buffer.from(arrBuf).toString('base64');
+      }
+
       return {
         imageBase64: outBase64,
-        mimeType: resultBlob.type || 'image/png',
-        caption: 'Diedit menggunakan Qwen-Image-Edit (Hugging Face).',
-        modelUsed: model
+        mimeType: outMime,
+        caption: `Diedit gratis menggunakan ${spaceId} (Hugging Face Space).`,
+        modelUsed: `${spaceId} (HF Space)`
       };
     } catch (err) {
       lastError = err;
-      console.warn(`HF model ${model} gagal:`, err?.message);
-      if (!isRetryableError(err)) {
-        throw err;
-      }
+      console.warn(`HF Space ${spaceId} gagal:`, err?.message);
     }
   }
+
   throw lastError;
 }
 
@@ -234,9 +315,8 @@ export default async function handler(req, res) {
   const instruction = buildEditInstruction({ prompt, preset, preserveProduct });
 
   try {
-    // Prioritaskan Qwen-Image-Edit (Hugging Face) jika HF_TOKEN tersedia
     const result = hfToken
-      ? await editWithHuggingFaceQwen(hfToken, {
+      ? await editWithHuggingFaceSpace(hfToken, {
           base64Data: cleanBase64,
           mimeType,
           instruction
@@ -257,30 +337,18 @@ export default async function handler(req, res) {
   } catch (err) {
     console.error('Image Edit error:', err);
     const rawMsg = String(err?.message || '');
-    const status = err?.status || err?.code || 500;
+    const lower = rawMsg.toLowerCase();
 
-    if (status === 401 || status === 403 || rawMsg.includes('401') || rawMsg.includes('403')) {
-      return res.status(401).json({
-        error: 'Token Hugging Face (HF_TOKEN) tidak valid atau belum punya izin Inference Providers.',
-        detail: 'Pastikan saat membuat token di Hugging Face, centang izin "Make calls to Inference Providers".'
-      });
-    }
-
-    if (status === 429 || rawMsg.includes('429') || rawMsg.includes('RESOURCE_EXHAUSTED')) {
-      const isZeroLimit = rawMsg.includes('limit: 0');
+    if (lower.includes('zerogpu') || lower.includes('gpu quota') || lower.includes('exceeded')) {
       return res.status(429).json({
-        error: isZeroLimit
-          ? 'Kuota edit gambar Gemini masih 0 (Free Tier).'
-          : 'Batas permintaan (rate limit) API tercapai.',
-        detail: isZeroLimit
-          ? 'Tambahkan HF_TOKEN di Vercel Environment Variables untuk memakai Qwen-Image-Edit gratis dari Hugging Face.'
-          : 'Tunggu beberapa saat lalu coba generate ulang.'
+        error: 'Kuota gratis ZeroGPU Hugging Face Space sedang habis atau antrean penuh.',
+        detail: 'Tunggu beberapa menit lalu coba lagi, karena Space gratis memiliki batas pemakaian harian.'
       });
     }
 
     return res.status(500).json({
       error: 'Gagal memproses edit foto AI.',
-      detail: err?.message || 'Terjadi kesalahan pada server.'
+      detail: rawMsg || 'Terjadi kesalahan pada server.'
     });
   }
 }
