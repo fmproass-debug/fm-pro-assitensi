@@ -135,28 +135,31 @@ async function editWithHuggingFaceSpace(hfToken, { base64Data, mimeType, instruc
 
         for (const param of endpointSpec.parameters) {
           const pName = (param.parameter_name || '').trim();
+          const comp = String(param.component || '').toLowerCase();
           const lower = `${pName} ${param.label || ''}`.toLowerCase();
           let val;
 
-          if (lower.includes('image') || lower.includes('img') || lower.includes('gallery')) {
-            const isGallery =
-              String(param.component || '').toLowerCase() === 'gallery' ||
-              String(param.type || '').toLowerCase().includes('gallery') ||
-              String(param.type || '').toLowerCase() === 'list' ||
-              String(param.python_type?.type || '').toLowerCase().includes('list');
-            val = isGallery ? [{ image: inputBlob, caption: null }] : inputBlob;
+          if (comp === 'gallery') {
+            val = [{ image: inputBlob, caption: null }];
+          } else if (comp === 'image') {
+            val = inputBlob;
+          } else if (comp === 'textbox' || comp === 'textarea') {
+            val = lower.includes('prompt') || lower.includes('instruction') || !param.parameter_has_default
+              ? instruction
+              : param.parameter_default;
+          } else if (comp === 'checkbox') {
+            if (lower.includes('randomize')) val = true;
+            else if (lower.includes('rewrite') || lower.includes('enhance')) val = true;
+            else val = param.parameter_has_default ? Boolean(param.parameter_default) : false;
+          } else if (comp === 'slider' || comp === 'number') {
+            if (lower.includes('guidance') || lower.includes('cfg')) val = 4.0;
+            else if (lower.includes('step')) val = 8;
+            else if (lower.includes('seed')) val = Math.floor(Math.random() * 1000000);
+            else val = param.parameter_has_default ? Number(param.parameter_default) : 1;
+          } else if (comp === 'state') {
+            val = param.parameter_has_default ? param.parameter_default : null;
           } else if (lower.includes('prompt') || lower.includes('instruction')) {
             val = instruction;
-          } else if (lower.includes('seed')) {
-            val = Math.floor(Math.random() * 1000000);
-          } else if (lower.includes('randomize')) {
-            val = true;
-          } else if (lower.includes('guidance') || lower.includes('cfg')) {
-            val = 4.0;
-          } else if (lower.includes('step')) {
-            val = 8;
-          } else if (lower.includes('rewrite') || lower.includes('enhance')) {
-            val = true;
           } else if (param.parameter_has_default) {
             val = param.parameter_default;
           } else {
