@@ -1,13 +1,20 @@
 import { GoogleGenAI } from '@google/genai';
+import { InferenceClient } from '@huggingface/inference';
 
-// Urutan model native image editing Gemini (prioritas kualitas detail & ketajaman)
-const IMAGE_MODEL_CANDIDATES = [
+// Model Qwen open-source di Hugging Face Inference Providers
+const HF_QWEN_MODELS = [
+  'Qwen/Qwen-Image-Edit',
+  'Qwen/Qwen-Image-Edit-2509'
+];
+
+// Fallback model Gemini (jika GEMINI_API_KEY memiliki billing aktif)
+const GEMINI_IMAGE_MODELS = [
   'gemini-3-pro-image-preview',
   'gemini-3.1-flash-image-preview',
   'gemini-2.5-flash-image'
 ];
 
-const PER_MODEL_TIMEOUT_MS = 25000;
+const PER_MODEL_TIMEOUT_MS = 45000;
 
 const PRESET_PROMPTS = {
   'studio-clean':
@@ -39,7 +46,8 @@ function isRetryableError(err) {
     msg.includes('resource exhausted') ||
     msg.includes('unavailable') ||
     msg.includes('not found') ||
-    msg.includes('not supported')
+    msg.includes('not supported') ||
+    msg.includes('loading')
   );
 }
 
@@ -58,25 +66,65 @@ function withTimeout(promise, ms, label) {
 function buildEditInstruction({ prompt, preset, preserveProduct }) {
   const presetGuide = PRESET_PROMPTS[preset] || '';
   const preserveGuide = preserveProduct
-    ? 'CRITICAL PRODUCT PRESERVATION: Keep the main product from the input image completely intact—preserve its exact shape, proportions, colors, packaging texture, brand logo, and all printed text/labels sharply and legibly without distorting or inventing text. Integrate the product seamlessly with realistic contact shadows, ambient occlusion, and matching light reflections.'
-    : 'Use the input image as the core subject reference while applying the requested creative transformation.';
+    ? 'Keep the main product from the input image completely intact: preserve its exact shape, proportions, colors, packaging texture, brand logo, and all printed text/labels sharply without distorting them. Integrate realistic contact shadows and studio lighting.'
+    : 'Use the input image as the main reference while applying the requested creative edit.';
 
   return [
-    'You are an expert commercial product photographer and high-end photo retoucher.',
-    'Produce a highly detailed, photorealistic, sharp, 8k-quality commercial product photograph.',
+    'Commercial product photography, photorealistic, ultra detailed, sharp focus.',
     preserveGuide,
-    presetGuide ? `STYLE DIRECTION: ${presetGuide}` : '',
-    prompt ? `USER EDIT INSTRUCTION: ${prompt.trim()}` : '',
-    'Avoid artificial CGI look, avoid messy artifacts, and ensure natural studio-grade color grading.'
+    presetGuide,
+    prompt ? prompt.trim() : ''
   ]
     .filter(Boolean)
-    .join('\n\n');
+    .join(' ');
 }
 
-async function editImageWithFallback(ai, { base64Data, mimeType, instruction, aspectRatio }) {
+async function editWithHuggingFaceQwen(hfToken, { base64Data, mimeType, instruction }) {
+  const client = new InferenceClient(hfToken);
+  const imageBuffer = Buffer.from(base64Data, 'base64');
+  const inputBlob = new Blob([imageBuffer], { type: mimeType || 'image/jpeg' });
+
+  let lastError = null;
+  for (const model of HF_QWEN_MODELS) {
+    try {
+      const resultBlob = await withTimeout(
+        client.imageToImage({
+          model,
+          inputs: inputBlob,
+          parameters: {
+            prompt: instruction,
+            num_inference_steps: 28,
+            guidance_scale: 4.5
+          }
+        }),
+        PER_MODEL_TIMEOUT_MS,
+        model
+      );
+
+      const arrayBuffer = await resultBlob.arrayBuffer();
+      const outBase64 = Buffer.from(arrayBuffer).toString('base64');
+      return {
+        imageBase64: outBase64,
+        mimeType: resultBlob.type || 'image/png',
+        caption: 'Diedit menggunakan Qwen-Image-Edit (Hugging Face).',
+        modelUsed: model
+      };
+    } catch (err) {
+      lastError = err;
+      console.warn(`HF model ${model} gagal:`, err?.message);
+      if (!isRetryableError(err)) {
+        throw err;
+      }
+    }
+  }
+  throw lastError;
+}
+
+async function editWithGemini(apiKey, { base64Data, mimeType, instruction, aspectRatio }) {
+  const ai = new GoogleGenAI({ apiKey });
   let lastError = null;
 
-  for (const model of IMAGE_MODEL_CANDIDATES) {
+  for (const model of GEMINI_IMAGE_MODELS) {
     try {
       const config = {
         responseModalities: ['TEXT', 'IMAGE'],
@@ -106,7 +154,7 @@ async function editImageWithFallback(ai, { base64Data, mimeType, instruction, as
           ],
           config
         }),
-        PER_MODEL_TIMEOUT_MS,
+        25000,
         model
       );
 
@@ -116,9 +164,7 @@ async function editImageWithFallback(ai, { base64Data, mimeType, instruction, as
       let outputText = '';
 
       for (const part of parts) {
-        if (part.text) {
-          outputText += part.text + '\n';
-        }
+        if (part.text) outputText += part.text + '\n';
         if (part.inlineData?.data) {
           outputImage = {
             data: part.inlineData.data,
@@ -141,13 +187,12 @@ async function editImageWithFallback(ai, { base64Data, mimeType, instruction, as
       };
     } catch (err) {
       lastError = err;
-      console.warn(`Image model ${model} gagal (${err?.status || err?.code || 'err'}):`, err?.message);
+      console.warn(`Gemini model ${model} gagal:`, err?.message);
       if (!isRetryableError(err)) {
         throw err;
       }
     }
   }
-
   throw lastError;
 }
 
@@ -158,10 +203,12 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method not allowed. Gunakan POST.' });
   }
 
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) {
+  const hfToken = process.env.HF_TOKEN;
+  const geminiKey = process.env.GEMINI_API_KEY;
+
+  if (!hfToken && !geminiKey) {
     return res.status(500).json({
-      error: 'GEMINI_API_KEY belum diatur di Vercel Environment Variables.'
+      error: 'HF_TOKEN atau GEMINI_API_KEY belum diatur di Vercel Environment Variables.'
     });
   }
 
@@ -183,16 +230,22 @@ export default async function handler(req, res) {
   }
 
   const cleanBase64 = imageBase64.replace(/^data:image\/[a-zA-Z0-9+.-]+;base64,/, '');
+  const instruction = buildEditInstruction({ prompt, preset, preserveProduct });
 
   try {
-    const ai = new GoogleGenAI({ apiKey });
-    const instruction = buildEditInstruction({ prompt, preset, preserveProduct });
-    const result = await editImageWithFallback(ai, {
-      base64Data: cleanBase64,
-      mimeType,
-      instruction,
-      aspectRatio
-    });
+    // Prioritaskan Qwen-Image-Edit (Hugging Face) jika HF_TOKEN tersedia
+    const result = hfToken
+      ? await editWithHuggingFaceQwen(hfToken, {
+          base64Data: cleanBase64,
+          mimeType,
+          instruction
+        })
+      : await editWithGemini(geminiKey, {
+          base64Data: cleanBase64,
+          mimeType,
+          instruction,
+          aspectRatio
+        });
 
     return res.status(200).json({
       model_used: result.modelUsed,
@@ -201,7 +254,29 @@ export default async function handler(req, res) {
       caption: result.caption
     });
   } catch (err) {
-    console.error('Gemini Image Edit error:', err);
+    console.error('Image Edit error:', err);
+    const rawMsg = String(err?.message || '');
+    const status = err?.status || err?.code || 500;
+
+    if (status === 401 || status === 403 || rawMsg.includes('401') || rawMsg.includes('403')) {
+      return res.status(401).json({
+        error: 'Token Hugging Face (HF_TOKEN) tidak valid atau belum punya izin Inference Providers.',
+        detail: 'Pastikan saat membuat token di Hugging Face, centang izin "Make calls to Inference Providers".'
+      });
+    }
+
+    if (status === 429 || rawMsg.includes('429') || rawMsg.includes('RESOURCE_EXHAUSTED')) {
+      const isZeroLimit = rawMsg.includes('limit: 0');
+      return res.status(429).json({
+        error: isZeroLimit
+          ? 'Kuota edit gambar Gemini masih 0 (Free Tier).'
+          : 'Batas permintaan (rate limit) API tercapai.',
+        detail: isZeroLimit
+          ? 'Tambahkan HF_TOKEN di Vercel Environment Variables untuk memakai Qwen-Image-Edit gratis dari Hugging Face.'
+          : 'Tunggu beberapa saat lalu coba generate ulang.'
+      });
+    }
+
     return res.status(500).json({
       error: 'Gagal memproses edit foto AI.',
       detail: err?.message || 'Terjadi kesalahan pada server.'
