@@ -1,12 +1,10 @@
 import { GoogleGenAI } from '@google/genai';
 import { Client } from '@gradio/client';
 
-// Hugging Face Spaces versi Fast/Lightning (4-8 steps, cepat & masuk kuota gratis ZeroGPU)
+// Hugging Face Spaces versi Fast/Lightning (4-8 steps)
 const HF_SPACES = [
-  'linoyts/Qwen-Image-Edit-2509-Fast',
-  'multimodalart/Qwen-Image-Edit-Fast',
-  'LPX55/Qwen-Image-Edit-2511-Turbo-Lightning',
-  'akhaliq/Qwen-Image-Edit-2511-Lightning'
+  'akhaliq/Qwen-Image-Edit-2511-Lightning',
+  'LPX55/Qwen-Image-Edit-2511-Turbo-Lightning'
 ];
 
 // Fallback model Gemini (jika GEMINI_API_KEY memiliki billing aktif)
@@ -16,7 +14,8 @@ const GEMINI_IMAGE_MODELS = [
   'gemini-2.5-flash-image'
 ];
 
-const SPACE_TIMEOUT_MS = 52000;
+const CONNECT_TIMEOUT_MS = 7000;
+const SPACE_TIMEOUT_MS = 22000;
 
 const PRESET_PROMPTS = {
   'studio-clean':
@@ -111,7 +110,7 @@ async function editWithHuggingFaceSpace(hfToken, { base64Data, mimeType, instruc
     try {
       const client = await withTimeout(
         Client.connect(spaceId, { token: hfToken }),
-        15000,
+        CONNECT_TIMEOUT_MS,
         spaceId
       );
 
@@ -124,38 +123,48 @@ async function editWithHuggingFaceSpace(hfToken, { base64Data, mimeType, instruc
         '/infer';
 
       const endpointSpec = named[targetEndpoint];
-      let payload = {
-        image: inputBlob,
-        prompt: instruction
-      };
+      let payload = [inputBlob, instruction];
 
-      // Sesuaikan nama parameter jika endpoint memakai array/nama khusus
+      // Bangun payload sesuai skema endpoint (hindari key kosong '')
       if (endpointSpec?.parameters?.length) {
-        const mapped = {};
+        const hasValidNames = endpointSpec.parameters.every(
+          (p) => typeof p.parameter_name === 'string' && p.parameter_name.trim().length > 0
+        );
+        const mappedObj = {};
+        const mappedArr = [];
+
         for (const param of endpointSpec.parameters) {
-          const pName = param.parameter_name || '';
-          const lower = pName.toLowerCase();
+          const pName = (param.parameter_name || '').trim();
+          const lower = `${pName} ${param.label || ''}`.toLowerCase();
+          let val;
+
           if (lower.includes('image') || lower.includes('img')) {
-            mapped[pName] = param.type === 'list' ? [{ image: inputBlob }] : inputBlob;
+            val = param.type === 'list' ? [{ image: inputBlob }] : inputBlob;
           } else if (lower.includes('prompt') || lower.includes('instruction')) {
-            mapped[pName] = instruction;
+            val = instruction;
           } else if (lower.includes('seed')) {
-            mapped[pName] = Math.floor(Math.random() * 1000000);
+            val = Math.floor(Math.random() * 1000000);
           } else if (lower.includes('randomize')) {
-            mapped[pName] = true;
+            val = true;
           } else if (lower.includes('guidance') || lower.includes('cfg')) {
-            mapped[pName] = 4.0;
+            val = 4.0;
           } else if (lower.includes('step')) {
-            mapped[pName] = 8;
+            val = 8;
           } else if (lower.includes('rewrite') || lower.includes('enhance')) {
-            mapped[pName] = true;
+            val = true;
           } else if (param.parameter_has_default) {
-            mapped[pName] = param.parameter_default;
+            val = param.parameter_default;
+          } else {
+            val = null;
+          }
+
+          mappedArr.push(val);
+          if (pName) {
+            mappedObj[pName] = val;
           }
         }
-        if (Object.keys(mapped).length > 0) {
-          payload = mapped;
-        }
+
+        payload = hasValidNames && Object.keys(mappedObj).length > 0 ? mappedObj : mappedArr;
       }
 
       const result = await withTimeout(
