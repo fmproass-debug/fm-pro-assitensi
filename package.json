@@ -6,6 +6,6 @@
   "description": "Fm Pro Assitensi - Generator Judul, Deskripsi Shopee/TikTok Plain ASCII, Kalkulator ROAS, dan AI Edit Foto Produk.",
   "dependencies": {
     "@google/genai": "^1.0.0",
-    "@huggingface/inference": "^3.0.0"
+    "@huggingface/inference": "^4.0.0"
   }
 }
