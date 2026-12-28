@@ -1,10 +1,11 @@
 import { GoogleGenAI } from '@google/genai';
 import { InferenceClient } from '@huggingface/inference';
 
-// Model Qwen open-source di Hugging Face Inference Providers
+// Model open-source di Hugging Face Inference Providers
 const HF_QWEN_MODELS = [
   'Qwen/Qwen-Image-Edit',
-  'Qwen/Qwen-Image-Edit-2509'
+  'Qwen/Qwen-Image-Edit-2509',
+  'black-forest-labs/FLUX.1-Kontext-dev'
 ];
 
 // Fallback model Gemini (jika GEMINI_API_KEY memiliki billing aktif)
