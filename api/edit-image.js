@@ -1,10 +1,12 @@
 import { GoogleGenAI } from '@google/genai';
 import { Client } from '@gradio/client';
 
-// Hugging Face Spaces (Gratis tanpa kartu kredit, cukup pakai HF_TOKEN)
+// Hugging Face Spaces versi Fast/Lightning (4-8 steps, cepat & masuk kuota gratis ZeroGPU)
 const HF_SPACES = [
-  'Qwen/Qwen-Image-Edit',
-  'Qwen/Qwen-Image-Edit-2509'
+  'linoyts/Qwen-Image-Edit-2509-Fast',
+  'multimodalart/Qwen-Image-Edit-Fast',
+  'LPX55/Qwen-Image-Edit-2511-Turbo-Lightning',
+  'akhaliq/Qwen-Image-Edit-2511-Lightning'
 ];
 
 // Fallback model Gemini (jika GEMINI_API_KEY memiliki billing aktif)
@@ -144,7 +146,7 @@ async function editWithHuggingFaceSpace(hfToken, { base64Data, mimeType, instruc
           } else if (lower.includes('guidance') || lower.includes('cfg')) {
             mapped[pName] = 4.0;
           } else if (lower.includes('step')) {
-            mapped[pName] = 28;
+            mapped[pName] = 8;
           } else if (lower.includes('rewrite') || lower.includes('enhance')) {
             mapped[pName] = true;
           } else if (param.parameter_has_default) {
@@ -195,7 +197,8 @@ async function editWithHuggingFaceSpace(hfToken, { base64Data, mimeType, instruc
       };
     } catch (err) {
       lastError = err;
-      console.warn(`HF Space ${spaceId} gagal:`, err?.message);
+      const msg = err?.message || (typeof err === 'object' ? JSON.stringify(err) : String(err));
+      console.warn(`HF Space ${spaceId} gagal:`, msg);
     }
   }
 
@@ -336,10 +339,12 @@ export default async function handler(req, res) {
     });
   } catch (err) {
     console.error('Image Edit error:', err);
-    const rawMsg = String(err?.message || '');
+    const rawMsg =
+      err?.message ||
+      (typeof err === 'object' && err !== null ? JSON.stringify(err) : String(err || ''));
     const lower = rawMsg.toLowerCase();
 
-    if (lower.includes('zerogpu') || lower.includes('gpu quota') || lower.includes('exceeded')) {
+    if (lower.includes('zerogpu') || lower.includes('gpu quota') || lower.includes('exceeded') || lower.includes('240s')) {
       return res.status(429).json({
         error: 'Kuota gratis ZeroGPU Hugging Face Space sedang habis atau antrean penuh.',
         detail: 'Tunggu beberapa menit lalu coba lagi, karena Space gratis memiliki batas pemakaian harian.'
