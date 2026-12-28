@@ -772,7 +772,7 @@
           </div>
 
           <!-- Error Box -->
-          <div id="photoErrorBox" class="hidden rounded-xl border border-red-500/40 bg-red-500/10 px-3.5 py-2.5 text-xs text-red-300"></div>
+          <div id="photoErrorBox" class="hidden break-words rounded-xl border border-red-500/40 bg-red-500/10 px-3.5 py-2.5 text-xs text-red-300"></div>
 
           <!-- Submit Button -->
           <button
@@ -1582,7 +1582,17 @@
           })
         });
 
-        const data = await res.json();
+        const rawText = await res.text();
+        let data;
+        try {
+          data = JSON.parse(rawText);
+        } catch {
+          throw new Error(
+            res.status === 504 || rawText.toLowerCase().includes('timeout')
+              ? 'Server timeout (antrean AI terlalu lama). Silakan coba klik Generate lagi.'
+              : `Respon server tidak valid (${res.status}).`
+          );
+        }
         if (!res.ok) {
           throw new Error(data.detail ? `${data.error} (${data.detail})` : data.error || 'Gagal memproses gambar.');
         }
