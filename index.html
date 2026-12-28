@@ -33,23 +33,27 @@
       background: #374151;
       border-radius: 9999px;
     }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      opacity: 0.4;
+    }
   </style>
 </head>
 <body class="min-h-screen text-slate-100 antialiased">
   <div class="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
     <!-- Header -->
-    <header class="mb-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <header class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
       <div>
         <div class="inline-flex items-center gap-2 rounded-full border border-orange-500/30 bg-orange-500/10 px-3 py-1 text-xs font-medium text-orange-300">
           <span>AI Listing Generator</span>
           <span class="h-1 w-1 rounded-full bg-orange-400"></span>
-          <span>Plain ASCII Ready</span>
+          <span>Kalkulator ROAS</span>
         </div>
         <h1 class="mt-3 text-2xl font-bold tracking-tight text-white sm:text-3xl">
           Fm Pro Assitensi
         </h1>
         <p class="mt-1 text-sm text-slate-400">
-          Buat judul SEO, deskripsi Shopee/TikTok bebas simbol khusus, hook video, dan cek varian maksimal 20 karakter.
+          Buat judul SEO, deskripsi Shopee/TikTok bebas simbol khusus, validasi varian 20 karakter, dan hitung ROAS iklan.
         </p>
       </div>
       <div class="flex items-center gap-2 text-xs text-slate-400">
@@ -59,7 +63,30 @@
       </div>
     </header>
 
-    <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+    <!-- Navigation Tabs -->
+    <nav class="mb-6 inline-flex w-full rounded-2xl border border-slate-800 bg-slate-900/80 p-1 sm:w-auto" role="tablist">
+      <button
+        id="tabListingBtn"
+        type="button"
+        role="tab"
+        aria-selected="true"
+        class="flex-1 rounded-xl bg-orange-600 px-4 py-2 text-sm font-semibold text-white shadow transition sm:flex-none"
+      >
+        AI Listing Generator
+      </button>
+      <button
+        id="tabRoasBtn"
+        type="button"
+        role="tab"
+        aria-selected="false"
+        class="flex-1 rounded-xl px-4 py-2 text-sm font-medium text-slate-300 transition hover:text-white sm:flex-none"
+      >
+        Kalkulator ROAS
+      </button>
+    </nav>
+
+    <!-- TAB 1: AI Listing Generator -->
+    <div id="panelListing" class="grid grid-cols-1 gap-6 lg:grid-cols-12">
       <!-- Left: Input Form -->
       <section class="lg:col-span-5">
         <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-5 shadow-xl backdrop-blur">
@@ -129,7 +156,6 @@
                 placeholder="Contoh: Stroberi, Cokelat Dubai Pistachio, Mangga Manis"
                 class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-orange-500 focus:outline-none focus:ring-1 focus:ring-orange-500"
               ></textarea>
-              <!-- Live Variant Validator -->
               <div id="liveVariantCheck" class="mt-2 flex flex-wrap gap-1.5"></div>
             </div>
 
@@ -202,7 +228,6 @@
 
         <!-- Results Container -->
         <div id="resultsContainer" class="hidden space-y-4">
-          <!-- Judul Shopee -->
           <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-5">
             <div class="mb-2 flex items-center justify-between">
               <div class="flex items-center gap-2">
@@ -224,7 +249,6 @@
             />
           </div>
 
-          <!-- Deskripsi Shopee -->
           <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-5">
             <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
               <div class="flex items-center gap-2">
@@ -257,7 +281,6 @@
             ></textarea>
           </div>
 
-          <!-- Validasi Varian AI -->
           <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-5">
             <div class="mb-3 flex items-center justify-between">
               <h3 class="text-sm font-semibold text-white">Validasi Varian Shopee (Maks 20 Karakter)</h3>
@@ -272,7 +295,6 @@
             <div id="outVarianList" class="space-y-2"></div>
           </div>
 
-          <!-- TikTok Shop -->
           <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-5">
             <div class="mb-2 flex items-center justify-between">
               <h3 class="text-sm font-semibold text-white">Judul &amp; Hook Video TikTok Shop</h3>
@@ -293,7 +315,6 @@
             <div id="outHookList" class="space-y-2"></div>
           </div>
 
-          <!-- Keyword SEO -->
           <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-5">
             <div class="mb-2 flex items-center justify-between">
               <h3 class="text-sm font-semibold text-white">Kata Kunci SEO Rekomendasi</h3>
@@ -310,33 +331,340 @@
         </div>
       </section>
     </div>
+
+    <!-- TAB 2: Kalkulator ROAS -->
+    <div id="panelRoas" class="hidden grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <!-- Left: Inputs -->
+      <section class="lg:col-span-5">
+        <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-5 shadow-xl backdrop-blur">
+          <div class="mb-4 flex items-center justify-between">
+            <h2 class="text-base font-semibold text-white">Parameter Iklan &amp; Produk</h2>
+            <button
+              id="roasResetBtn"
+              type="button"
+              class="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs text-slate-300 transition hover:bg-slate-700"
+            >
+              Reset
+            </button>
+          </div>
+
+          <div class="space-y-4">
+            <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-3.5 space-y-3">
+              <p class="text-[11px] font-semibold uppercase tracking-wider text-orange-400">Data Performa Iklan</p>
+              <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label for="roasOmzet" class="mb-1 block text-xs font-medium text-slate-300">
+                    Omzet Penjualan (Rp)
+                  </label>
+                  <input
+                    id="roasOmzet"
+                    type="number"
+                    min="0"
+                    step="1000"
+                    value="2500000"
+                    class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-orange-500 focus:outline-none focus:ring-1 focus:ring-orange-500"
+                  />
+                </div>
+                <div>
+                  <label for="roasSpend" class="mb-1 block text-xs font-medium text-slate-300">
+                    Biaya Iklan (Rp)
+                  </label>
+                  <input
+                    id="roasSpend"
+                    type="number"
+                    min="0"
+                    step="1000"
+                    value="350000"
+                    class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-orange-500 focus:outline-none focus:ring-1 focus:ring-orange-500"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-3.5 space-y-3">
+              <p class="text-[11px] font-semibold uppercase tracking-wider text-cyan-400">Harga, Modal &amp; Target</p>
+              <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label for="roasHargaJual" class="mb-1 block text-xs font-medium text-slate-300">
+                    Harga Jual / Unit (Rp)
+                  </label>
+                  <input
+                    id="roasHargaJual"
+                    type="number"
+                    min="0"
+                    step="500"
+                    value="25000"
+                    class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-cyan-400 focus:outline-none focus:ring-1 focus:ring-cyan-400"
+                  />
+                </div>
+                <div>
+                  <label for="roasHpp" class="mb-1 block text-xs font-medium text-slate-300">
+                    HPP / Modal / Unit (Rp)
+                  </label>
+                  <input
+                    id="roasHpp"
+                    type="number"
+                    min="0"
+                    step="500"
+                    value="13000"
+                    class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-cyan-400 focus:outline-none focus:ring-1 focus:ring-cyan-400"
+                  />
+                </div>
+              </div>
+              <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label for="roasAffPct" class="mb-1 block text-xs font-medium text-slate-300">
+                    Affiliate / KOL (%)
+                  </label>
+                  <input
+                    id="roasAffPct"
+                    type="number"
+                    min="0"
+                    max="50"
+                    step="0.5"
+                    value="5"
+                    class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-cyan-400 focus:outline-none focus:ring-1 focus:ring-cyan-400"
+                  />
+                </div>
+                <div>
+                  <label for="roasTargetProfit" class="mb-1 block text-xs font-medium text-slate-300">
+                    Target Untung (%)
+                  </label>
+                  <input
+                    id="roasTargetProfit"
+                    type="number"
+                    min="0"
+                    max="80"
+                    step="1"
+                    value="15"
+                    class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-cyan-400 focus:outline-none focus:ring-1 focus:ring-cyan-400"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-3.5 space-y-3">
+              <p class="text-[11px] font-semibold uppercase tracking-wider text-amber-400">Biaya Platform</p>
+              <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div>
+                  <label for="roasAdminPct" class="mb-1 block text-xs font-medium text-slate-300">
+                    Biaya Administrasi (%)
+                  </label>
+                  <input
+                    id="roasAdminPct"
+                    type="number"
+                    min="0"
+                    max="50"
+                    step="0.1"
+                    value="8"
+                    class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-amber-400 focus:outline-none focus:ring-1 focus:ring-amber-400"
+                  />
+                </div>
+                <div>
+                  <label for="roasMallPayPct" class="mb-1 block text-xs font-medium text-slate-300">
+                    Pembayaran Mall (%)
+                  </label>
+                  <input
+                    id="roasMallPayPct"
+                    type="number"
+                    min="0"
+                    max="50"
+                    step="0.1"
+                    value="0"
+                    class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-amber-400 focus:outline-none focus:ring-1 focus:ring-amber-400"
+                  />
+                </div>
+                <div>
+                  <label for="roasProsesOrder" class="mb-1 block text-xs font-medium text-slate-300">
+                    Proses Pesanan (Rp)
+                  </label>
+                  <input
+                    id="roasProsesOrder"
+                    type="number"
+                    min="0"
+                    step="50"
+                    value="1250"
+                    class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-amber-400 focus:outline-none focus:ring-1 focus:ring-amber-400"
+                  />
+                </div>
+              </div>
+              <p class="text-[11px] text-slate-500">Biaya Pembayaran Shopee Mall (opsional, isi 0 jika bukan Mall). Proses Pesanan dihitung flat per order.</p>
+            </div>
+
+            <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-3.5 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <p class="text-[11px] font-semibold uppercase tracking-wider text-purple-400">Biaya Program Opsional</p>
+                <span id="outProgramTotalPct" class="font-mono text-[11px] text-purple-300">Total: 0.00%</span>
+              </div>
+
+              <label class="flex cursor-pointer items-center justify-between rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2 text-xs transition hover:border-purple-500/40">
+                <span class="flex items-center gap-2.5 text-slate-200">
+                  <input id="progGratisOngkir" type="checkbox" class="h-4 w-4 rounded border-slate-600 bg-slate-950 accent-purple-500" />
+                  Gratis Ongkir XTRA
+                </span>
+                <span class="font-mono font-semibold text-purple-300">10.50%</span>
+              </label>
+
+              <label class="flex cursor-pointer items-center justify-between rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2 text-xs transition hover:border-purple-500/40">
+                <span class="flex items-center gap-2.5 text-slate-200">
+                  <input id="progPromoXtra" type="checkbox" class="h-4 w-4 rounded border-slate-600 bg-slate-950 accent-purple-500" />
+                  Promo Xtra
+                </span>
+                <span class="font-mono font-semibold text-purple-300">4.50%</span>
+              </label>
+
+              <label class="flex cursor-pointer items-center justify-between rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2 text-xs transition hover:border-purple-500/40">
+                <span class="flex items-center gap-2.5 text-slate-200">
+                  <input id="progPromoXtraPlus" type="checkbox" class="h-4 w-4 rounded border-slate-600 bg-slate-950 accent-purple-500" />
+                  Promo Xtra+
+                </span>
+                <span class="font-mono font-semibold text-purple-300">6.50%</span>
+              </label>
+            </div>
+
+            <label class="flex cursor-pointer items-start gap-3 rounded-xl border border-orange-500/30 bg-orange-500/10 p-3.5 transition hover:border-orange-500/50">
+              <input
+                id="roasAkselerasi"
+                type="checkbox"
+                class="mt-0.5 h-4 w-4 rounded border-slate-600 bg-slate-900 accent-orange-500"
+              />
+              <div>
+                <p class="text-xs font-semibold text-orange-200">Aktifkan Akselerasi Performa Shopee (-30% Target ROAS)</p>
+                <p class="mt-0.5 text-[11px] text-orange-200/70">
+                  Menyesuaikan rekomendasi target ROAS lebih rendah 30% untuk fase boosting iklan.
+                </p>
+              </div>
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: Live Calculation Outputs -->
+      <section class="space-y-4 lg:col-span-7">
+        <!-- Status Banner -->
+        <div id="roasStatusBanner" class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4">
+          <div>
+            <p id="roasStatusLabel" class="text-sm font-bold text-emerald-300">Performa Sehat</p>
+            <p id="roasStatusDesc" class="mt-0.5 text-xs text-slate-300">
+              ROAS aktual berada di atas titik impas (BEP).
+            </p>
+          </div>
+          <button
+            id="copyRoasSummaryBtn"
+            type="button"
+            class="rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2 text-xs font-medium text-slate-200 transition hover:bg-slate-800"
+          >
+            Salin Laporan ROAS
+          </button>
+        </div>
+
+        <!-- KPI Grid -->
+        <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-4">
+            <p class="text-[11px] font-medium text-slate-400">ROAS Aktual</p>
+            <p id="outRoasActual" class="mt-1 font-mono text-2xl font-bold text-white">0.00x</p>
+            <p id="outAcos" class="mt-1 text-[11px] text-slate-400">ACoS: 0.0%</p>
+          </div>
+          <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-4">
+            <p class="text-[11px] font-medium text-slate-400">ROAS Impas (BEP)</p>
+            <p id="outRoasBep" class="mt-1 font-mono text-2xl font-bold text-amber-300">0.00x</p>
+            <p id="outMarginPct" class="mt-1 text-[11px] text-slate-400">Margin: 0.0%</p>
+          </div>
+          <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-4">
+            <p class="text-[11px] font-medium text-slate-400">Target ROAS</p>
+            <p id="outRoasTarget" class="mt-1 font-mono text-2xl font-bold text-cyan-300">0.00x</p>
+            <p id="outTargetNote" class="mt-1 text-[11px] text-slate-400">Normal</p>
+          </div>
+          <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-4">
+            <p class="text-[11px] font-medium text-slate-400">Est. Laba Bersih</p>
+            <p id="outNetProfit" class="mt-1 font-mono text-xl font-bold text-emerald-300">Rp0</p>
+            <p id="outNetProfitPct" class="mt-1 text-[11px] text-slate-400">0.0% omzet</p>
+          </div>
+        </div>
+
+        <!-- Per-Unit Breakdown -->
+        <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-5">
+          <h3 class="mb-3 text-sm font-semibold text-white">Rincian Per Unit Produk</h3>
+          <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <div class="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950 px-3 py-2 text-xs">
+              <span class="text-slate-400">Biaya Platform (Admin + Mall + Proses)</span>
+              <span id="outPlatformFeeUnit" class="font-mono font-medium text-amber-200">Rp0</span>
+            </div>
+            <div class="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950 px-3 py-2 text-xs">
+              <span class="text-slate-400">Biaya Program Opsional</span>
+              <span id="outProgramFeeUnit" class="font-mono font-medium text-purple-300">Rp0</span>
+            </div>
+            <div class="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950 px-3 py-2 text-xs">
+              <span class="text-slate-400">Total Semua Potongan + Affiliate</span>
+              <span id="outFeePerUnit" class="font-mono font-medium text-slate-200">Rp0</span>
+            </div>
+            <div class="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950 px-3 py-2 text-xs">
+              <span class="text-slate-400">Margin Bersih (Sebelum Iklan)</span>
+              <span id="outMarginPerUnit" class="font-mono font-medium text-emerald-300">Rp0</span>
+            </div>
+            <div class="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950 px-3 py-2 text-xs">
+              <span class="text-slate-400">Batas Maks. Biaya Iklan / Order</span>
+              <span id="outMaxCpa" class="font-mono font-medium text-amber-300">Rp0</span>
+            </div>
+            <div class="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950 px-3 py-2 text-xs">
+              <span class="text-slate-400">Estimasi Jumlah Order</span>
+              <span id="outEstOrders" class="font-mono font-medium text-slate-200">0 order</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Scenario Simulation Table -->
+        <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-5">
+          <h3 class="mb-3 text-sm font-semibold text-white">Simulasi Laba per 100 Order</h3>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead>
+                <tr class="border-b border-slate-800 text-slate-400">
+                  <th class="pb-2 pr-3 font-medium">Skenario</th>
+                  <th class="pb-2 pr-3 font-medium">ROAS</th>
+                  <th class="pb-2 pr-3 font-medium">Biaya Iklan</th>
+                  <th class="pb-2 text-right font-medium">Laba Bersih</th>
+                </tr>
+              </thead>
+              <tbody id="roasScenarioBody" class="divide-y divide-slate-800/70"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
   </div>
 
   <!-- Toast -->
   <div id="toast" class="pointer-events-none fixed bottom-5 right-5 z-50 hidden rounded-xl border border-emerald-500/30 bg-slate-900 px-4 py-2.5 text-xs font-medium text-emerald-300 shadow-2xl"></div>
 
   <script>
-    const form = document.getElementById('productForm');
-    const submitBtn = document.getElementById('submitBtn');
-    const btnSpinner = document.getElementById('btnSpinner');
-    const btnLabel = document.getElementById('btnLabel');
-    const errorBox = document.getElementById('errorBox');
-    const emptyState = document.getElementById('emptyState');
-    const resultsContainer = document.getElementById('resultsContainer');
-    const varianInput = document.getElementById('varian');
-    const liveVariantCheck = document.getElementById('liveVariantCheck');
-    const outJudulShopee = document.getElementById('outJudulShopee');
-    const outDeskripsiShopee = document.getElementById('outDeskripsiShopee');
-    const judulShopeeCount = document.getElementById('judulShopeeCount');
-    const asciiStatusBadge = document.getElementById('asciiStatusBadge');
-    const outVarianList = document.getElementById('outVarianList');
-    const outJudulTiktok = document.getElementById('outJudulTiktok');
-    const outHookList = document.getElementById('outHookList');
-    const outKeywords = document.getElementById('outKeywords');
+    // ---------- Tabs ----------
+    const tabListingBtn = document.getElementById('tabListingBtn');
+    const tabRoasBtn = document.getElementById('tabRoasBtn');
+    const panelListing = document.getElementById('panelListing');
+    const panelRoas = document.getElementById('panelRoas');
 
-    let latestVariants = [];
-    let latestKeywords = [];
+    function switchTab(active) {
+      const isListing = active === 'listing';
+      panelListing.classList.toggle('hidden', !isListing);
+      panelRoas.classList.toggle('hidden', isListing);
 
+      tabListingBtn.setAttribute('aria-selected', String(isListing));
+      tabRoasBtn.setAttribute('aria-selected', String(!isListing));
+
+      tabListingBtn.className = isListing
+        ? 'flex-1 rounded-xl bg-orange-600 px-4 py-2 text-sm font-semibold text-white shadow transition sm:flex-none'
+        : 'flex-1 rounded-xl px-4 py-2 text-sm font-medium text-slate-300 transition hover:text-white sm:flex-none';
+
+      tabRoasBtn.className = !isListing
+        ? 'flex-1 rounded-xl bg-orange-600 px-4 py-2 text-sm font-semibold text-white shadow transition sm:flex-none'
+        : 'flex-1 rounded-xl px-4 py-2 text-sm font-medium text-slate-300 transition hover:text-white sm:flex-none';
+    }
+
+    tabListingBtn.addEventListener('click', () => switchTab('listing'));
+    tabRoasBtn.addEventListener('click', () => switchTab('roas'));
+
+    // ---------- Shared Helpers ----------
     function toPlainAscii(str = '') {
       return String(str)
         .replace(/[\u2013\u2014\u2212]/g, '-')
@@ -364,6 +692,12 @@
         .replace(/'/g, '&#39;');
     }
 
+    function formatRp(num) {
+      const n = Math.round(Number.isFinite(num) ? num : 0);
+      const sign = n < 0 ? '-' : '';
+      return `${sign}Rp${Math.abs(n).toLocaleString('id-ID')}`;
+    }
+
     function showToast(msg) {
       const toast = document.getElementById('toast');
       toast.textContent = msg;
@@ -385,6 +719,28 @@
       const el = document.getElementById(id);
       if (el) copyText(el.value, label);
     };
+
+    // ---------- AI Listing Generator ----------
+    const form = document.getElementById('productForm');
+    const submitBtn = document.getElementById('submitBtn');
+    const btnSpinner = document.getElementById('btnSpinner');
+    const btnLabel = document.getElementById('btnLabel');
+    const errorBox = document.getElementById('errorBox');
+    const emptyState = document.getElementById('emptyState');
+    const resultsContainer = document.getElementById('resultsContainer');
+    const varianInput = document.getElementById('varian');
+    const liveVariantCheck = document.getElementById('liveVariantCheck');
+    const outJudulShopee = document.getElementById('outJudulShopee');
+    const outDeskripsiShopee = document.getElementById('outDeskripsiShopee');
+    const judulShopeeCount = document.getElementById('judulShopeeCount');
+    const asciiStatusBadge = document.getElementById('asciiStatusBadge');
+    const outVarianList = document.getElementById('outVarianList');
+    const outJudulTiktok = document.getElementById('outJudulTiktok');
+    const outHookList = document.getElementById('outHookList');
+    const outKeywords = document.getElementById('outKeywords');
+
+    let latestVariants = [];
+    let latestKeywords = [];
 
     window.cleanOutputDescription = function () {
       outDeskripsiShopee.value = toPlainAscii(outDeskripsiShopee.value);
@@ -503,7 +859,7 @@
 
         latestVariants = Array.isArray(data.varian_shopee) ? data.varian_shopee : [];
         if (latestVariants.length) {
-          outVarianList.innerHTML = latestVariants.map((v, idx) => {
+          outVarianList.innerHTML = latestVariants.map((v) => {
             const rek = toPlainAscii(v.rekomendasi || v.asli || '');
             const len = rek.length;
             const ok = len <= 20;
@@ -559,6 +915,218 @@
         setLoading(false);
       }
     });
+
+    // ---------- ROAS Calculator ----------
+    const roasIds = [
+      'roasOmzet', 'roasSpend', 'roasHargaJual', 'roasHpp',
+      'roasAdminPct', 'roasMallPayPct', 'roasProsesOrder',
+      'roasAffPct', 'roasTargetProfit', 'roasAkselerasi',
+      'progGratisOngkir', 'progPromoXtra', 'progPromoXtraPlus'
+    ];
+    let lastRoasSummary = '';
+
+    // Promo Xtra dan Promo Xtra+ bersifat saling eksklusif
+    document.getElementById('progPromoXtra').addEventListener('change', (e) => {
+      if (e.target.checked) {
+        document.getElementById('progPromoXtraPlus').checked = false;
+      }
+      calcRoas();
+    });
+    document.getElementById('progPromoXtraPlus').addEventListener('change', (e) => {
+      if (e.target.checked) {
+        document.getElementById('progPromoXtra').checked = false;
+      }
+      calcRoas();
+    });
+
+    function calcRoas() {
+      const omzet = Math.max(0, parseFloat(document.getElementById('roasOmzet').value) || 0);
+      const spend = Math.max(0, parseFloat(document.getElementById('roasSpend').value) || 0);
+      const price = Math.max(0, parseFloat(document.getElementById('roasHargaJual').value) || 0);
+      const hpp = Math.max(0, parseFloat(document.getElementById('roasHpp').value) || 0);
+      const adminPct = Math.max(0, parseFloat(document.getElementById('roasAdminPct').value) || 0);
+      const mallPayPct = Math.max(0, parseFloat(document.getElementById('roasMallPayPct').value) || 0);
+      const prosesOrderRp = Math.max(0, parseFloat(document.getElementById('roasProsesOrder').value) || 0);
+      const affPct = Math.max(0, parseFloat(document.getElementById('roasAffPct').value) || 0);
+      const targetProfitPct = Math.max(0, parseFloat(document.getElementById('roasTargetProfit').value) || 0);
+      const isAkselerasi = document.getElementById('roasAkselerasi').checked;
+
+      const useGratisOngkir = document.getElementById('progGratisOngkir').checked;
+      const usePromoXtra = document.getElementById('progPromoXtra').checked;
+      const usePromoXtraPlus = document.getElementById('progPromoXtraPlus').checked;
+
+      const programList = [];
+      let programPct = 0;
+      if (useGratisOngkir) { programPct += 10.5; programList.push('Gratis Ongkir XTRA 10.50%'); }
+      if (usePromoXtra) { programPct += 4.5; programList.push('Promo Xtra 4.50%'); }
+      if (usePromoXtraPlus) { programPct += 6.5; programList.push('Promo Xtra+ 6.50%'); }
+
+      document.getElementById('outProgramTotalPct').textContent = `Total: ${programPct.toFixed(2)}%`;
+
+      const roasActual = spend > 0 ? omzet / spend : 0;
+      const acosPct = omzet > 0 ? (spend / omzet) * 100 : 0;
+
+      const platformFeeUnit = price * ((adminPct + mallPayPct) / 100) + prosesOrderRp;
+      const programFeeUnit = price * (programPct / 100);
+      const affFeeUnit = price * (affPct / 100);
+      const feePerUnit = platformFeeUnit + programFeeUnit + affFeeUnit;
+
+      const marginPerUnit = price - hpp - feePerUnit;
+      const marginPct = price > 0 ? (marginPerUnit / price) * 100 : 0;
+
+      const roasBep = marginPct > 0 ? 100 / marginPct : 0;
+      const availableForAdsPct = marginPct - targetProfitPct;
+      const baseTargetRoas = availableForAdsPct > 0 ? 100 / availableForAdsPct : 0;
+      const finalTargetRoas = isAkselerasi ? baseTargetRoas * 0.7 : baseTargetRoas;
+
+      const profitBeforeAds = omzet * (marginPct / 100);
+      const netProfit = profitBeforeAds - spend;
+      const netProfitPct = omzet > 0 ? (netProfit / omzet) * 100 : 0;
+      const estOrders = price > 0 ? Math.round(omzet / price) : 0;
+
+      document.getElementById('outRoasActual').textContent = `${roasActual.toFixed(2)}x`;
+      document.getElementById('outAcos').textContent = `ACoS: ${acosPct.toFixed(1)}%`;
+
+      document.getElementById('outRoasBep').textContent = roasBep > 0 ? `${roasBep.toFixed(2)}x` : '-';
+      document.getElementById('outMarginPct').textContent = `Margin: ${marginPct.toFixed(1)}%`;
+
+      document.getElementById('outRoasTarget').textContent = finalTargetRoas > 0 ? `${finalTargetRoas.toFixed(2)}x` : '-';
+      document.getElementById('outTargetNote').textContent = isAkselerasi
+        ? (finalTargetRoas > 0 && finalTargetRoas < roasBep ? 'Akselerasi -30% (di bawah BEP!)' : 'Akselerasi -30%')
+        : `Target untung ${targetProfitPct}%`;
+
+      const profitEl = document.getElementById('outNetProfit');
+      profitEl.textContent = formatRp(netProfit);
+      profitEl.className = netProfit >= 0
+        ? 'mt-1 font-mono text-xl font-bold text-emerald-300'
+        : 'mt-1 font-mono text-xl font-bold text-red-400';
+      document.getElementById('outNetProfitPct').textContent = `${netProfitPct.toFixed(1)}% omzet`;
+
+      document.getElementById('outPlatformFeeUnit').textContent = formatRp(platformFeeUnit);
+      document.getElementById('outProgramFeeUnit').textContent = formatRp(programFeeUnit);
+      document.getElementById('outFeePerUnit').textContent = formatRp(feePerUnit);
+      document.getElementById('outMarginPerUnit').textContent = formatRp(marginPerUnit);
+      document.getElementById('outMaxCpa').textContent = formatRp(Math.max(0, marginPerUnit));
+      document.getElementById('outEstOrders').textContent = `${estOrders.toLocaleString('id-ID')} order`;
+
+      // Status banner
+      const banner = document.getElementById('roasStatusBanner');
+      const statusLabel = document.getElementById('roasStatusLabel');
+      const statusDesc = document.getElementById('roasStatusDesc');
+      let statusText = 'Belum Ada Data';
+
+      if (omzet === 0 && spend === 0) {
+        banner.className = 'flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-700 bg-slate-900/70 p-4';
+        statusLabel.className = 'text-sm font-bold text-slate-300';
+        statusLabel.textContent = 'Masukkan Omzet & Biaya Iklan';
+        statusDesc.textContent = 'Hasil ROAS, BEP, dan estimasi laba akan dihitung otomatis.';
+      } else if (marginPerUnit <= 0) {
+        statusText = 'Margin Minus';
+        banner.className = 'flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-red-500/40 bg-red-500/10 p-4';
+        statusLabel.className = 'text-sm font-bold text-red-300';
+        statusLabel.textContent = 'Peringatan: Margin Sebelum Iklan Minus';
+        statusDesc.textContent = 'Harga jual tidak menutup HPP, biaya platform, program opsional, dan affiliate.';
+      } else if (netProfit < 0) {
+        statusText = 'Rugi';
+        banner.className = 'flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-red-500/40 bg-red-500/10 p-4';
+        statusLabel.className = 'text-sm font-bold text-red-300';
+        statusLabel.textContent = 'Iklan Masih Rugi (Di Bawah BEP)';
+        statusDesc.textContent = `Naikkan ROAS minimal ke ${roasBep.toFixed(2)}x agar tidak boncos.`;
+      } else if (finalTargetRoas > 0 && roasActual >= finalTargetRoas) {
+        statusText = 'Sangat Bagus';
+        banner.className = 'flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-4';
+        statusLabel.className = 'text-sm font-bold text-emerald-300';
+        statusLabel.textContent = 'Performa Sangat Bagus (Di Atas Target)';
+        statusDesc.textContent = `ROAS aktual (${roasActual.toFixed(2)}x) sudah melampaui target (${finalTargetRoas.toFixed(2)}x).`;
+      } else {
+        statusText = 'Impas / Untung Tipis';
+        banner.className = 'flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4';
+        statusLabel.className = 'text-sm font-bold text-amber-300';
+        statusLabel.textContent = 'Untung Tipis (Di Atas BEP)';
+        statusDesc.textContent = finalTargetRoas > 0
+          ? `Sudah untung, tetapi masih di bawah target ROAS ${finalTargetRoas.toFixed(2)}x.`
+          : 'Sudah untung. Sesuaikan target untung untuk menghitung rekomendasi ROAS.';
+      }
+
+      // 100-order scenarios
+      const simRev = price * 100;
+      const simMargin = marginPerUnit * 100;
+      const scenarios = [
+        { name: 'Konservatif (BEP)', roas: roasBep },
+        { name: isAkselerasi ? 'Target Akselerasi (-30%)' : 'Sesuai Target', roas: finalTargetRoas },
+        { name: 'Aktual Saat Ini', roas: roasActual },
+        { name: 'Optimal (+30% dari BEP)', roas: roasBep > 0 ? roasBep * 1.3 : 0 }
+      ];
+
+      const tbody = document.getElementById('roasScenarioBody');
+      tbody.innerHTML = scenarios.map(s => {
+        if (!s.roas || s.roas <= 0 || simRev <= 0) {
+          return `<tr class="text-slate-500">
+            <td class="py-2 pr-3">${escapeHtml(s.name)}</td>
+            <td class="py-2 pr-3 font-mono">-</td>
+            <td class="py-2 pr-3 font-mono">-</td>
+            <td class="py-2 text-right font-mono">-</td>
+          </tr>`;
+        }
+        const simAd = simRev / s.roas;
+        const simProfit = simMargin - simAd;
+        const profitClass = simProfit >= 0 ? 'text-emerald-300' : 'text-red-400';
+        return `<tr class="text-slate-200">
+          <td class="py-2 pr-3 font-medium">${escapeHtml(s.name)}</td>
+          <td class="py-2 pr-3 font-mono">${s.roas.toFixed(2)}x</td>
+          <td class="py-2 pr-3 font-mono text-slate-300">${formatRp(simAd)}</td>
+          <td class="py-2 text-right font-mono font-semibold ${profitClass}">${formatRp(simProfit)}</td>
+        </tr>`;
+      }).join('');
+
+      lastRoasSummary = [
+        'Laporan Kalkulator ROAS - Fm Pro Assitensi',
+        `- Status: ${statusText}`,
+        `- Omzet: ${formatRp(omzet)}`,
+        `- Biaya Iklan: ${formatRp(spend)}`,
+        `- ROAS Aktual: ${roasActual.toFixed(2)}x (ACoS ${acosPct.toFixed(1)}%)`,
+        `- ROAS Impas (BEP): ${roasBep > 0 ? roasBep.toFixed(2) + 'x' : '-'}`,
+        `- Target ROAS: ${finalTargetRoas > 0 ? finalTargetRoas.toFixed(2) + 'x' : '-'}${isAkselerasi ? ' (Akselerasi -30%)' : ''}`,
+        `- Biaya Platform: Admin ${adminPct}% + Mall ${mallPayPct}% + Proses ${formatRp(prosesOrderRp)}/order (${formatRp(platformFeeUnit)}/unit)`,
+        `- Program Opsional: ${programList.length ? programList.join(', ') : 'Tidak ada'} (${formatRp(programFeeUnit)}/unit)`,
+        `- Affiliate / KOL: ${affPct}% (${formatRp(affFeeUnit)}/unit)`,
+        `- Total Potongan / Unit: ${formatRp(feePerUnit)}`,
+        `- Margin Bersih sebelum iklan: ${formatRp(marginPerUnit)}/unit (${marginPct.toFixed(1)}%)`,
+        `- Estimasi Laba Bersih: ${formatRp(netProfit)} (${netProfitPct.toFixed(1)}% omzet)`
+      ].join('\n');
+    }
+
+    roasIds.forEach(id => {
+      if (id === 'progPromoXtra' || id === 'progPromoXtraPlus') return;
+      const el = document.getElementById(id);
+      if (el) {
+        el.addEventListener('input', calcRoas);
+        el.addEventListener('change', calcRoas);
+      }
+    });
+
+    document.getElementById('roasResetBtn').addEventListener('click', () => {
+      document.getElementById('roasOmzet').value = 0;
+      document.getElementById('roasSpend').value = 0;
+      document.getElementById('roasHargaJual').value = 0;
+      document.getElementById('roasHpp').value = 0;
+      document.getElementById('roasAdminPct').value = 8;
+      document.getElementById('roasMallPayPct').value = 0;
+      document.getElementById('roasProsesOrder').value = 1250;
+      document.getElementById('roasAffPct').value = 0;
+      document.getElementById('roasTargetProfit').value = 15;
+      document.getElementById('roasAkselerasi').checked = false;
+      document.getElementById('progGratisOngkir').checked = false;
+      document.getElementById('progPromoXtra').checked = false;
+      document.getElementById('progPromoXtraPlus').checked = false;
+      calcRoas();
+    });
+
+    document.getElementById('copyRoasSummaryBtn').addEventListener('click', () => {
+      copyText(lastRoasSummary, 'Laporan ROAS disalin (plain ASCII)');
+    });
+
+    calcRoas();
   </script>
 </body>
 </html>
