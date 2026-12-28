@@ -138,8 +138,13 @@ async function editWithHuggingFaceSpace(hfToken, { base64Data, mimeType, instruc
           const lower = `${pName} ${param.label || ''}`.toLowerCase();
           let val;
 
-          if (lower.includes('image') || lower.includes('img')) {
-            val = param.type === 'list' ? [{ image: inputBlob }] : inputBlob;
+          if (lower.includes('image') || lower.includes('img') || lower.includes('gallery')) {
+            const isGallery =
+              String(param.component || '').toLowerCase() === 'gallery' ||
+              String(param.type || '').toLowerCase().includes('gallery') ||
+              String(param.type || '').toLowerCase() === 'list' ||
+              String(param.python_type?.type || '').toLowerCase().includes('list');
+            val = isGallery ? [{ image: inputBlob, caption: null }] : inputBlob;
           } else if (lower.includes('prompt') || lower.includes('instruction')) {
             val = instruction;
           } else if (lower.includes('seed')) {
